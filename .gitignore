@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Design-tool and editor backups
+*.bak
+*.tmp
+*~
+
+# Local exports/build output
+node_modules/
+dist/

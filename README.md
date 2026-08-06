@@ -1,2 +1,26 @@
-# assets
-Shared FidesLayer brand assets: logos, icons, illustrations, and marketing exports
+# FidesLayer Assets
+
+Canonical source for FidesLayer brand and product assets used across the web app, documentation, email, and marketing surfaces.
+
+## Directory layout
+
+- `brand/` — brand guidelines, colors, typography, and usage references
+- `logos/` — primary, monochrome, reversed, and product-mark logos
+- `icons/` — UI and app icons, including favicon exports
+- `illustrations/` — product and marketing illustrations
+- `social/` — Open Graph, social, and presentation exports
+- `exports/` — distribution-ready exports generated from source assets
+
+## Asset conventions
+
+- Keep editable/source files alongside their exported formats where practical.
+- Use lowercase kebab-case filenames.
+- Include dimensions in filenames when an asset has a fixed output size, for example `fideslayer-og-1200x630.png`.
+- Prefer SVG for logos and icons; use PNG or WebP for raster artwork and social exports.
+- Do not commit secrets, customer data, or assets that are not cleared for FidesLayer use.
+
+## Contribution checklist
+
+1. Add the source asset and any required exports in the appropriate directory.
+2. Update this README or `brand/` documentation when introducing a new canonical variant.
+3. Check filenames, dimensions, transparency, and light/dark-background legibility before opening a PR.
