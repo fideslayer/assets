@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+asset_paths=()
+if [ "$#" -gt 0 ]; then
+  asset_paths=("$@")
+else
+  while IFS= read -r -d '' asset_path; do
+    asset_paths+=("$asset_path")
+  done < <(git ls-files -z -- brand icons illustrations logos social exports)
+fi
+
+has_error=false
+checked_count=0
+for asset_path in "${asset_paths[@]}"; do
+  filename="${asset_path##*/}"
+  if [ "$filename" = '.gitkeep' ]; then
+    continue
+  fi
+
+  checked_count=$((checked_count + 1))
+  if [[ ! "$filename" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$ ]]; then
+    printf 'invalid asset filename: %s (use lowercase kebab-case with an extension)\n' "$asset_path" >&2
+    has_error=true
+  fi
+done
+
+if [ "$has_error" = true ]; then
+  exit 1
+fi
+
+printf 'asset filename conventions passed (%s files checked)\n' "$checked_count"
