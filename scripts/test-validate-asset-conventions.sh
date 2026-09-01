@@ -8,11 +8,14 @@ trap 'rm -rf "$temp_dir"' EXIT
 
 valid_asset="$temp_dir/fideslayer-mark.svg"
 invalid_asset="$temp_dir/FidesLayer Mark.svg"
-touch "$valid_asset" "$invalid_asset"
+invalid_extension="$temp_dir/fideslayer-mark.SVG"
+touch "$valid_asset" "$invalid_asset" "$invalid_extension"
 
 "$validator" "$valid_asset"
 
-if "$validator" "$invalid_asset"; then
-  printf 'expected validator to reject an invalid asset filename\n' >&2
-  exit 1
-fi
+for invalid_path in "$invalid_asset" "$invalid_extension"; do
+  if "$validator" "$invalid_path"; then
+    printf 'expected validator to reject an invalid asset filename: %s\n' "$invalid_path" >&2
+    exit 1
+  fi
+done
