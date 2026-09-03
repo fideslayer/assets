@@ -5,6 +5,11 @@ asset_paths=()
 if [ "$#" -gt 0 ]; then
   asset_paths=("$@")
 else
+  if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    printf 'must run from a Git repository when no asset paths are provided\n' >&2
+    exit 1
+  fi
+
   while IFS= read -r -d '' asset_path; do
     asset_paths+=("$asset_path")
   done < <(git ls-files -z -- brand icons illustrations logos social exports)

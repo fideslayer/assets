@@ -35,3 +35,14 @@ for invalid_path in "$invalid_asset" "$invalid_extension" "$directory_asset" "$m
     exit 1
   fi
 done
+
+outside_repo_output="$(cd "$temp_dir" && "$validator" 2>&1)" || outside_repo_status=$?
+if [ "${outside_repo_status:-0}" -eq 0 ]; then
+  printf 'expected validator without explicit paths to reject a non-repository directory\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'must run from a Git repository when no asset paths are provided' <<<"$outside_repo_output"; then
+  printf 'expected validator to explain the missing Git repository, got: %s\n' "$outside_repo_output" >&2
+  exit 1
+fi
