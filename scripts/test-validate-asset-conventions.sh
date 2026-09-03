@@ -7,16 +7,21 @@ temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
 
 valid_asset="$temp_dir/fideslayer-mark.svg"
+placeholder_asset="$temp_dir/.gitkeep"
 invalid_asset="$temp_dir/FidesLayer Mark.svg"
 invalid_extension="$temp_dir/fideslayer-mark.SVG"
 directory_asset="$temp_dir/fideslayer-directory.svg"
 missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
-touch "$valid_asset" "$invalid_asset" "$invalid_extension"
+touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
 
-"$validator" "$valid_asset"
+valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
+if [ "$valid_output" != 'asset filename conventions passed (1 files checked)' ]; then
+  printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
+  exit 1
+fi
 
 invalid_output="$($validator "$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset" 2>&1)" || invalid_status=$?
 if [ "${invalid_status:-0}" -eq 0 ]; then
