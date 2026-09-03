@@ -46,3 +46,9 @@ if ! grep -Fq 'must run from a Git repository when no asset paths are provided' 
   printf 'expected validator to explain the missing Git repository, got: %s\n' "$outside_repo_output" >&2
   exit 1
 fi
+
+subdirectory_output="$(cd "$repo_root/scripts" && "$validator")"
+if [ "$subdirectory_output" != "asset filename conventions passed (1 files checked)" ]; then
+  printf "expected validator to discover tracked assets from a repository subdirectory, got: %s\n" "$subdirectory_output" >&2
+  exit 1
+fi
