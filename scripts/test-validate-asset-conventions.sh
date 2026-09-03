@@ -7,6 +7,7 @@ temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
 
 valid_asset="$temp_dir/fideslayer-mark.svg"
+second_valid_asset="$temp_dir/fideslayer-wordmark.svg"
 placeholder_asset="$temp_dir/.gitkeep"
 invalid_asset="$temp_dir/FidesLayer Mark.svg"
 invalid_extension="$temp_dir/fideslayer-mark.SVG"
@@ -18,8 +19,15 @@ mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
 
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
-if [ "$valid_output" != 'asset filename conventions passed (1 files checked)' ]; then
+if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
+  exit 1
+fi
+
+touch "$second_valid_asset"
+plural_output="$("$validator" "$valid_asset" "$second_valid_asset")"
+if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected validator to use plural output for multiple assets, got: %s\n' "$plural_output" >&2
   exit 1
 fi
 
@@ -48,7 +56,7 @@ if ! grep -Fq 'must run from a Git repository when no asset paths are provided' 
 fi
 
 subdirectory_output="$(cd "$repo_root/scripts" && "$validator")"
-if [ "$subdirectory_output" != "asset filename conventions passed (1 files checked)" ]; then
+if [ "$subdirectory_output" != "asset filename conventions passed (1 file checked)" ]; then
   printf "expected validator to discover tracked assets from a repository subdirectory, got: %s\n" "$subdirectory_output" >&2
   exit 1
 fi

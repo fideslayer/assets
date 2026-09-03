@@ -41,4 +41,9 @@ if [ "$has_error" = true ]; then
   exit 1
 fi
 
-printf 'asset filename conventions passed (%s files checked)\n' "$checked_count"
+file_label='files'
+if [ "$checked_count" -eq 1 ]; then
+  file_label='file'
+fi
+
+printf 'asset filename conventions passed (%s %s checked)\n' "$checked_count" "$file_label"
