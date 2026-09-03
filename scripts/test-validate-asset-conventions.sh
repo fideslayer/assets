@@ -37,9 +37,13 @@ if [ "${invalid_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-for invalid_path in "$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset"; do
-  if ! grep -Fq "invalid asset" <<<"$invalid_output" || ! grep -Fq "$invalid_path" <<<"$invalid_output"; then
-    printf 'expected validator to report invalid asset path: %s\n' "$invalid_path" >&2
+invalid_paths=("$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset")
+invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path")
+for index in "${!invalid_paths[@]}"; do
+  invalid_path="${invalid_paths[$index]}"
+  invalid_message="${invalid_messages[$index]}"
+  if ! grep -Fq "$invalid_message: $invalid_path" <<<"$invalid_output"; then
+    printf 'expected validator to report %s: %s\n' "$invalid_message" "$invalid_path" >&2
     exit 1
   fi
 done
