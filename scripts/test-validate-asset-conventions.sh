@@ -24,6 +24,12 @@ if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; 
   exit 1
 fi
 
+placeholder_only_output="$("$validator" "$placeholder_asset")"
+if [ "$placeholder_only_output" != 'asset filename conventions passed (0 files checked)' ]; then
+  printf 'expected validator to report zero checked files for only .gitkeep placeholders, got: %s\n' "$placeholder_only_output" >&2
+  exit 1
+fi
+
 touch "$second_valid_asset"
 plural_output="$("$validator" "$valid_asset" "$second_valid_asset")"
 if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]; then
