@@ -70,3 +70,19 @@ if [ "$subdirectory_output" != "asset filename conventions passed (1 file checke
   printf "expected validator to discover tracked assets from a repository subdirectory, got: %s\n" "$subdirectory_output" >&2
   exit 1
 fi
+
+default_repo="$temp_dir/default-repository"
+mkdir -p "$default_repo"/{brand,icons,illustrations,logos,social,exports}
+git -C "$default_repo" init --quiet
+git -C "$default_repo" config user.email "asset-validator@example.com"
+git -C "$default_repo" config user.name "Asset validator test"
+for directory in brand icons illustrations logos social exports; do
+  touch "$default_repo/$directory/fideslayer-$directory.svg"
+done
+git -C "$default_repo" add brand icons illustrations logos social exports
+
+default_output="$(cd "$default_repo" && "$validator")"
+if [ "$default_output" != 'asset filename conventions passed (6 files checked)' ]; then
+  printf 'expected validator to discover tracked assets in every managed directory, got: %s\n' "$default_output" >&2
+  exit 1
+fi
