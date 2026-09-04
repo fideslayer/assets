@@ -81,6 +81,8 @@ for directory in brand icons illustrations logos social exports; do
 done
 git -C "$default_repo" add brand icons illustrations logos social exports
 
+touch "$default_repo/logos/FidesLayer-untracked.svg"
+
 default_output="$(cd "$default_repo" && "$validator")"
 if [ "$default_output" != 'asset filename conventions passed (6 files checked)' ]; then
   printf 'expected validator to discover tracked assets in every managed directory, got: %s\n' "$default_output" >&2
