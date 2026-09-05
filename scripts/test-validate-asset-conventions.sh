@@ -37,7 +37,7 @@ if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]
   exit 1
 fi
 
-invalid_output="$($validator "$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset" 2>&1)" || invalid_status=$?
+invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset" 2>&1)" || invalid_status=$?
 if [ "${invalid_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject invalid asset paths\n' >&2
   exit 1
