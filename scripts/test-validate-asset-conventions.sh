@@ -14,6 +14,8 @@ invalid_extension="$temp_dir/fideslayer-mark.SVG"
 directory_asset="$temp_dir/fideslayer-directory.svg"
 missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
+hardlink_target="$temp_dir/fideslayer-hardlink-target.svg"
+hardlinked_asset="$temp_dir/fideslayer-hardlinked.svg"
 touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
@@ -37,14 +39,17 @@ if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]
   exit 1
 fi
 
-invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset" 2>&1)" || invalid_status=$?
+touch "$hardlink_target"
+ln "$hardlink_target" "$hardlinked_asset"
+
+invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" 2>&1)" || invalid_status=$?
 if [ "${invalid_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject invalid asset paths\n' >&2
   exit 1
 fi
 
-invalid_paths=("$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset")
-invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path")
+invalid_paths=("$invalid_asset" "$invalid_extension" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset")
+invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path")
 for index in "${!invalid_paths[@]}"; do
   invalid_path="${invalid_paths[$index]}"
   invalid_message="${invalid_messages[$index]}"
