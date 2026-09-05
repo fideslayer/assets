@@ -39,6 +39,29 @@ if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]
   exit 1
 fi
 
+gnu_stat_bin="$temp_dir/gnu-stat-bin"
+mkdir "$gnu_stat_bin"
+cat > "$gnu_stat_bin/stat" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  -c)
+    printf '1\n'
+    ;;
+  -f)
+    printf '255\n'
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$gnu_stat_bin/stat"
+gnu_stat_output="$(PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
+if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to prefer GNU stat link counts, got: %s\n' "$gnu_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 
