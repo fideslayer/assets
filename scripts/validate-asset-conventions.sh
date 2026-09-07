@@ -27,8 +27,12 @@ for asset_path in "${asset_paths[@]}"; do
 
   if link_count="$(stat -c '%h' "$asset_path" 2>/dev/null)"; then
     :
+  elif link_count="$(stat -f '%l' "$asset_path" 2>/dev/null)"; then
+    :
   else
-    link_count="$(stat -f '%l' "$asset_path")"
+    printf 'unable to read link count: %s\n' "$asset_path" >&2
+    has_error=true
+    continue
   fi
   if [ "$link_count" -ne 1 ]; then
     printf 'invalid asset path: %s (expected an unlinked regular file)\n' "$asset_path" >&2

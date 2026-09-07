@@ -85,6 +85,24 @@ if [ "$bsd_stat_output" != 'asset filename conventions passed (1 file checked)' 
   exit 1
 fi
 
+unavailable_stat_bin="$temp_dir/unavailable-stat-bin"
+mkdir "$unavailable_stat_bin"
+cat > "$unavailable_stat_bin/stat" <<'EOF'
+#!/usr/bin/env sh
+exit 1
+EOF
+chmod +x "$unavailable_stat_bin/stat"
+unavailable_stat_output="$(PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
+if [ "${unavailable_stat_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject unavailable link-count metadata\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "unable to read link count: $valid_asset" <<<"$unavailable_stat_output"; then
+  printf 'expected validator to explain unavailable link-count metadata, got: %s\n' "$unavailable_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 
