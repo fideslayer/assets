@@ -62,6 +62,29 @@ if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' 
   exit 1
 fi
 
+bsd_stat_bin="$temp_dir/bsd-stat-bin"
+mkdir "$bsd_stat_bin"
+cat > "$bsd_stat_bin/stat" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  -c)
+    exit 1
+    ;;
+  -f)
+    printf '1\n'
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$bsd_stat_bin/stat"
+bsd_stat_output="$(PATH="$bsd_stat_bin:$PATH" "$validator" "$valid_asset")"
+if [ "$bsd_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to fall back to BSD stat link counts, got: %s\n' "$bsd_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 
