@@ -34,6 +34,11 @@ for asset_path in "${asset_paths[@]}"; do
     has_error=true
     continue
   fi
+  if [[ ! "$link_count" =~ ^[0-9]+$ ]]; then
+    printf 'invalid link count: %s\n' "$asset_path" >&2
+    has_error=true
+    continue
+  fi
   if [ "$link_count" -ne 1 ]; then
     printf 'invalid asset path: %s (expected an unlinked regular file)\n' "$asset_path" >&2
     has_error=true
