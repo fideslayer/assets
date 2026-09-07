@@ -103,6 +103,34 @@ if ! grep -Fq "unable to read link count: $valid_asset" <<<"$unavailable_stat_ou
   exit 1
 fi
 
+malformed_stat_bin="$temp_dir/malformed-stat-bin"
+mkdir "$malformed_stat_bin"
+cat > "$malformed_stat_bin/stat" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  -c)
+    printf 'not-a-number\n'
+    ;;
+  -f)
+    exit 1
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$malformed_stat_bin/stat"
+malformed_stat_output="$(PATH="$malformed_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_stat_status=$?
+if [ "${malformed_stat_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject malformed link-count metadata\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid link count: $valid_asset" <<<"$malformed_stat_output"; then
+  printf 'expected validator to explain malformed link-count metadata, got: %s\n' "$malformed_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 
