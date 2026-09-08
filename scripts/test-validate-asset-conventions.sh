@@ -39,6 +39,17 @@ if ! grep -Fq 'invalid asset filename: -fideslayer.svg' <<<"$dash_prefixed_outpu
   exit 1
 fi
 
+delimiter_only_output="$("$validator" -- 2>&1)" || delimiter_only_status=$?
+if [ "${delimiter_only_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a delimiter without asset paths\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'expected at least one asset path after --' <<<"$delimiter_only_output"; then
+  printf 'expected validator to explain missing asset paths after a delimiter, got: %s\n' "$delimiter_only_output" >&2
+  exit 1
+fi
+
 placeholder_only_output="$("$validator" "$placeholder_asset")"
 if [ "$placeholder_only_output" != 'asset filename conventions passed (0 files checked)' ]; then
   printf 'expected validator to report zero checked files for only .gitkeep placeholders, got: %s\n' "$placeholder_only_output" >&2
