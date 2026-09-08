@@ -16,13 +16,26 @@ missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
 hardlink_target="$temp_dir/fideslayer-hardlink-target.svg"
 hardlinked_asset="$temp_dir/fideslayer-hardlinked.svg"
+dash_prefixed_asset="$temp_dir/-fideslayer.svg"
 touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
+touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
 
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
+  exit 1
+fi
+
+dash_prefixed_output="$(cd "$temp_dir" && "$validator" -- -fideslayer.svg 2>&1)" || dash_prefixed_status=$?
+if [ "${dash_prefixed_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a dash-prefixed filename\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset filename: -fideslayer.svg' <<<"$dash_prefixed_output"; then
+  printf 'expected validator to report the dash-prefixed filename, got: %s\n' "$dash_prefixed_output" >&2
   exit 1
 fi
 

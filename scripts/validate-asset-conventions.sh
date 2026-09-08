@@ -3,6 +3,9 @@ set -euo pipefail
 
 asset_paths=()
 if [ "$#" -gt 0 ]; then
+  if [ "$1" = '--' ]; then
+    shift
+  fi
   asset_paths=("$@")
 else
   if ! repository_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
@@ -25,9 +28,13 @@ for asset_path in "${asset_paths[@]}"; do
     continue
   fi
 
-  if link_count="$(stat -c '%h' "$asset_path" 2>/dev/null)"; then
+  stat_path="$asset_path"
+  if [[ "$stat_path" == -* ]]; then
+    stat_path="./$stat_path"
+  fi
+  if link_count="$(stat -c '%h' "$stat_path" 2>/dev/null)"; then
     :
-  elif link_count="$(stat -f '%l' "$asset_path" 2>/dev/null)"; then
+  elif link_count="$(stat -f '%l' "$stat_path" 2>/dev/null)"; then
     :
   else
     printf 'unable to read link count: %s\n' "$asset_path" >&2
