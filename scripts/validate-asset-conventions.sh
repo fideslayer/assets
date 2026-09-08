@@ -6,6 +6,10 @@ if [ "$#" -gt 0 ]; then
   if [ "$1" = '--' ]; then
     shift
   fi
+  if [ "$#" -eq 0 ]; then
+    printf 'expected at least one asset path after --\n' >&2
+    exit 1
+  fi
   asset_paths=("$@")
 else
   if ! repository_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
