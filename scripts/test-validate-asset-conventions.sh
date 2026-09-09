@@ -269,7 +269,20 @@ git -C "$default_repo" add brand icons illustrations logos social exports
 touch "$default_repo/logos/FidesLayer-untracked.svg"
 
 default_output="$(cd "$default_repo" && "$validator")"
-if [ "$default_output" != 'asset filename conventions passed (6 files checked)' ]; then
-  printf 'expected validator to discover tracked assets in every managed directory, got: %s\n' "$default_output" >&2
+if [ "$default_output" != "asset filename conventions passed (6 files checked)" ]; then
+  printf "expected validator to discover tracked assets in every managed directory, got: %s\n" "$default_output" >&2
+  exit 1
+fi
+
+touch "$default_repo/logos/FidesLayer tracked.svg"
+git -C "$default_repo" add "logos/FidesLayer tracked.svg"
+whitespace_output="$(cd "$default_repo" && "$validator" 2>&1)" || whitespace_status=$?
+if [ "${whitespace_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject an invalid tracked filename discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: logos/FidesLayer tracked.svg" <<<"$whitespace_output"; then
+  printf "expected validator to preserve whitespace in the tracked filename diagnostic, got: %s\n" "$whitespace_output" >&2
   exit 1
 fi
