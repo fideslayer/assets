@@ -23,5 +23,5 @@ Canonical source for FidesLayer brand and product assets used across the web app
 
 1. Add the source asset and any required exports in the appropriate directory.
 2. Update this README or `brand/` documentation when introducing a new canonical variant.
-3. Check filenames, dimensions, transparency, and light/dark-background legibility before opening a PR.
-4. Run `bash scripts/validate-asset-conventions.sh` and `bash scripts/test-validate-asset-conventions.sh` before opening a PR.
+3. Manually check dimensions, transparency, and light/dark-background legibility before opening a PR.
+4. Run `bash scripts/validate-asset-conventions.sh` and `bash scripts/test-validate-asset-conventions.sh` before opening a PR. The validator enforces lowercase kebab-case filenames and rejects non-regular, symlinked, and hard-linked asset paths.
