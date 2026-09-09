@@ -261,6 +261,13 @@ mkdir -p "$default_repo"/{brand,icons,illustrations,logos,social,exports}
 git -C "$default_repo" init --quiet
 git -C "$default_repo" config user.email "asset-validator@example.com"
 git -C "$default_repo" config user.name "Asset validator test"
+
+empty_default_output="$(cd "$default_repo" && "$validator")"
+if [ "$empty_default_output" != "asset filename conventions passed (0 files checked)" ]; then
+  printf "expected validator to accept empty managed asset directories, got: %s\n" "$empty_default_output" >&2
+  exit 1
+fi
+
 for directory in brand icons illustrations logos social exports; do
   touch "$default_repo/$directory/fideslayer-$directory.svg"
 done

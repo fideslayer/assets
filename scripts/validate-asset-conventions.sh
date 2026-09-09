@@ -25,7 +25,7 @@ fi
 
 has_error=false
 checked_count=0
-for asset_path in "${asset_paths[@]}"; do
+for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   if [[ ! -f "$asset_path" || -L "$asset_path" ]]; then
     printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
     has_error=true
