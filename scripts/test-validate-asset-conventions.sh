@@ -111,6 +111,38 @@ if [ "$bsd_stat_output" != 'asset filename conventions passed (1 file checked)' 
   exit 1
 fi
 
+bsd_hardlink_target="$temp_dir/fideslayer-bsd-hardlink-target.svg"
+bsd_hardlinked_asset="$temp_dir/fideslayer-bsd-hardlinked.svg"
+touch "$bsd_hardlink_target"
+ln "$bsd_hardlink_target" "$bsd_hardlinked_asset"
+bsd_hardlink_stat_bin="$temp_dir/bsd-hardlink-stat-bin"
+mkdir "$bsd_hardlink_stat_bin"
+cat > "$bsd_hardlink_stat_bin/stat" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  -c)
+    exit 1
+    ;;
+  -f)
+    printf '2\n'
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$bsd_hardlink_stat_bin/stat"
+bsd_hardlink_output="$(PATH="$bsd_hardlink_stat_bin:$PATH" "$validator" "$bsd_hardlinked_asset" 2>&1)" || bsd_hardlink_status=$?
+if [ "${bsd_hardlink_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject hard links reported by BSD stat\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $bsd_hardlinked_asset (expected an unlinked regular file)" <<<"$bsd_hardlink_output"; then
+  printf 'expected validator to reject BSD stat hard links, got: %s\n' "$bsd_hardlink_output" >&2
+  exit 1
+fi
+
 unavailable_stat_bin="$temp_dir/unavailable-stat-bin"
 mkdir "$unavailable_stat_bin"
 cat > "$unavailable_stat_bin/stat" <<'EOF'
