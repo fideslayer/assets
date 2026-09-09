@@ -189,6 +189,34 @@ if ! grep -Fq "invalid link count: $valid_asset" <<<"$malformed_stat_output"; th
   exit 1
 fi
 
+malformed_gnu_stat_bin="$temp_dir/malformed-gnu-stat-bin"
+mkdir "$malformed_gnu_stat_bin"
+cat > "$malformed_gnu_stat_bin/stat" <<'EOF'
+#!/usr/bin/env sh
+case "$1" in
+  -c)
+    printf 'not-a-number\n'
+    ;;
+  -f)
+    printf '1\n'
+    ;;
+  *)
+    exit 1
+    ;;
+esac
+EOF
+chmod +x "$malformed_gnu_stat_bin/stat"
+malformed_gnu_stat_output="$(PATH="$malformed_gnu_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_gnu_stat_status=$?
+if [ "${malformed_gnu_stat_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject malformed GNU link-count metadata without falling back to BSD stat\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid link count: $valid_asset" <<<"$malformed_gnu_stat_output"; then
+  printf 'expected validator to preserve malformed GNU link-count diagnostics, got: %s\n' "$malformed_gnu_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 mkdir "$hardlinked_placeholder_directory"
