@@ -46,7 +46,7 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
     continue
   fi
   if [[ ! "$link_count" =~ ^[0-9]+$ ]]; then
-    printf 'invalid link count: %s\n' "$asset_path" >&2
+    printf 'invalid link count: %s (got: %s)\n' "$asset_path" "$link_count" >&2
     has_error=true
     continue
   fi

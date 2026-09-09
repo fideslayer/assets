@@ -184,8 +184,8 @@ if [ "${malformed_stat_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid link count: $valid_asset" <<<"$malformed_stat_output"; then
-  printf 'expected validator to explain malformed link-count metadata, got: %s\n' "$malformed_stat_output" >&2
+if ! grep -Fq "invalid link count: $valid_asset (got: not-a-number)" <<<"$malformed_stat_output"; then
+  printf 'expected validator to report malformed link-count metadata, got: %s\n' "$malformed_stat_output" >&2
   exit 1
 fi
 
@@ -212,7 +212,7 @@ if [ "${malformed_gnu_stat_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid link count: $valid_asset" <<<"$malformed_gnu_stat_output"; then
+if ! grep -Fq "invalid link count: $valid_asset (got: not-a-number)" <<<"$malformed_gnu_stat_output"; then
   printf 'expected validator to preserve malformed GNU link-count diagnostics, got: %s\n' "$malformed_gnu_stat_output" >&2
   exit 1
 fi
