@@ -276,6 +276,22 @@ fi
 git -C "$default_repo" rm --quiet --cached "logos/fideslayer-symlinked.svg"
 rm "$default_repo/logos/fideslayer-symlinked.svg"
 
+ln "$default_repo/logos/fideslayer-logos.svg" "$default_repo/logos/fideslayer-hardlinked.svg"
+git -C "$default_repo" add "logos/fideslayer-hardlinked.svg"
+default_hardlink_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_hardlink_status=$?
+if [ "${default_hardlink_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked hard-linked asset discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: logos/fideslayer-hardlinked.svg (expected an unlinked regular file)" <<<"$default_hardlink_output"; then
+  printf "expected validator to reject a tracked hard link discovered by default, got: %s\n" "$default_hardlink_output" >&2
+  exit 1
+fi
+
+git -C "$default_repo" rm --quiet --cached "logos/fideslayer-hardlinked.svg"
+rm "$default_repo/logos/fideslayer-hardlinked.svg"
+
 touch "$default_repo/logos/FidesLayer tracked.svg"
 git -C "$default_repo" add "logos/FidesLayer tracked.svg"
 whitespace_output="$(cd "$default_repo" && "$validator" 2>&1)" || whitespace_status=$?
