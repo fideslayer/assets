@@ -247,6 +247,22 @@ if [ "$default_output" != "asset filename conventions passed (6 files checked)" 
   exit 1
 fi
 
+ln -s fideslayer-logos.svg "$default_repo/logos/fideslayer-symlinked.svg"
+git -C "$default_repo" add "logos/fideslayer-symlinked.svg"
+default_symlink_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_symlink_status=$?
+if [ "${default_symlink_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked symlinked asset discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: logos/fideslayer-symlinked.svg (expected a regular file)" <<<"$default_symlink_output"; then
+  printf "expected validator to reject a tracked symlink discovered by default, got: %s\n" "$default_symlink_output" >&2
+  exit 1
+fi
+
+git -C "$default_repo" rm --quiet --cached "logos/fideslayer-symlinked.svg"
+rm "$default_repo/logos/fideslayer-symlinked.svg"
+
 touch "$default_repo/logos/FidesLayer tracked.svg"
 git -C "$default_repo" add "logos/FidesLayer tracked.svg"
 whitespace_output="$(cd "$default_repo" && "$validator" 2>&1)" || whitespace_status=$?
