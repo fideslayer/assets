@@ -123,6 +123,18 @@ if ! grep -Fq "invalid asset path: $bsd_hardlinked_asset (expected an unlinked r
   exit 1
 fi
 
+zero_link_stat_bin="$(create_mock_stat_bin zero-link)"
+zero_link_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=0 MOCK_STAT_BSD_STATUS=1 PATH="$zero_link_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || zero_link_status=$?
+if [ "${zero_link_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a zero link count\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular file)" <<<"$zero_link_output"; then
+  printf 'expected validator to reject a zero link count, got: %s\n' "$zero_link_output" >&2
+  exit 1
+fi
+
 unavailable_stat_bin="$(create_mock_stat_bin unavailable)"
 unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=1 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
 if [ "${unavailable_stat_status:-0}" -eq 0 ]; then
