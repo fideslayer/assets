@@ -50,7 +50,7 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
     has_error=true
     continue
   fi
-  if [ "$link_count" -ne 1 ]; then
+  if [[ ! "$link_count" =~ ^0*1$ ]]; then
     printf 'invalid asset path: %s (expected an unlinked regular file)\n' "$asset_path" >&2
     has_error=true
     continue

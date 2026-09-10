@@ -135,6 +135,18 @@ if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular fi
   exit 1
 fi
 
+oversized_link_stat_bin="$(create_mock_stat_bin oversized-link)"
+oversized_link_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=184467440737095516160 MOCK_STAT_BSD_STATUS=1 PATH="$oversized_link_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || oversized_link_status=$?
+if [ "${oversized_link_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an oversized link count\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular file)" <<<"$oversized_link_output"; then
+  printf 'expected validator to reject an oversized link count, got: %s\n' "$oversized_link_output" >&2
+  exit 1
+fi
+
 unavailable_stat_bin="$(create_mock_stat_bin unavailable)"
 unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=1 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
 if [ "${unavailable_stat_status:-0}" -eq 0 ]; then
