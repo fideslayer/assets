@@ -216,8 +216,21 @@ if ! grep -Fq 'must run from a Git repository when no asset paths are provided' 
   exit 1
 fi
 
+repository_checked_count=0
+while IFS= read -r -d '' repository_asset_path; do
+  if [ "${repository_asset_path##*/}" != '.gitkeep' ]; then
+    repository_checked_count=$((repository_checked_count + 1))
+  fi
+done < <(git -C "$repo_root" ls-files -z -- brand icons illustrations logos social exports)
+
+repository_file_label='files'
+if [ "$repository_checked_count" -eq 1 ]; then
+  repository_file_label='file'
+fi
+
 subdirectory_output="$(cd "$repo_root/scripts" && "$validator")"
-if [ "$subdirectory_output" != "asset filename conventions passed (1 file checked)" ]; then
+expected_subdirectory_output="asset filename conventions passed ($repository_checked_count $repository_file_label checked)"
+if [ "$subdirectory_output" != "$expected_subdirectory_output" ]; then
   printf "expected validator to discover tracked assets from a repository subdirectory, got: %s\n" "$subdirectory_output" >&2
   exit 1
 fi
