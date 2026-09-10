@@ -135,6 +135,18 @@ if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular fi
   exit 1
 fi
 
+leading_zero_link_stat_bin="$(create_mock_stat_bin leading-zero-link)"
+leading_zero_link_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=01 MOCK_STAT_BSD_STATUS=1 PATH="$leading_zero_link_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || leading_zero_link_status=$?
+if [ "${leading_zero_link_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a leading-zero link count\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular file)" <<<"$leading_zero_link_output"; then
+  printf 'expected validator to reject a leading-zero link count, got: %s\n' "$leading_zero_link_output" >&2
+  exit 1
+fi
+
 oversized_link_stat_bin="$(create_mock_stat_bin oversized-link)"
 oversized_link_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=184467440737095516160 MOCK_STAT_BSD_STATUS=1 PATH="$oversized_link_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || oversized_link_status=$?
 if [ "${oversized_link_status:-0}" -eq 0 ]; then
