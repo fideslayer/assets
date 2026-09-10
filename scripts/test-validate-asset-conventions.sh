@@ -6,6 +6,34 @@ validator="$repo_root/scripts/validate-asset-conventions.sh"
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
 
+create_mock_stat_bin() {
+  local mock_stat_bin="$temp_dir/mock-stat-bin-$1"
+  mkdir "$mock_stat_bin"
+  printf '%s\n' \
+    '#!/usr/bin/env sh' \
+    'case "$1" in' \
+    '  -c)' \
+    '    if [ "$MOCK_STAT_GNU_STATUS" -eq 0 ]; then' \
+    '      printf "%s\\n" "$MOCK_STAT_GNU_OUTPUT"' \
+    '    else' \
+    '      exit "$MOCK_STAT_GNU_STATUS"' \
+    '    fi' \
+    '    ;;' \
+    '  -f)' \
+    '    if [ "$MOCK_STAT_BSD_STATUS" -eq 0 ]; then' \
+    '      printf "%s\\n" "$MOCK_STAT_BSD_OUTPUT"' \
+    '    else' \
+    '      exit "$MOCK_STAT_BSD_STATUS"' \
+    '    fi' \
+    '    ;;' \
+    '  *)' \
+    '    exit 1' \
+    '    ;;' \
+    'esac' > "$mock_stat_bin/stat"
+  chmod +x "$mock_stat_bin/stat"
+  printf '%s\n' "$mock_stat_bin"
+}
+
 valid_asset="$temp_dir/fideslayer-mark.svg"
 second_valid_asset="$temp_dir/fideslayer-wordmark.svg"
 placeholder_asset="$temp_dir/.gitkeep"
@@ -65,47 +93,15 @@ if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]
   exit 1
 fi
 
-gnu_stat_bin="$temp_dir/gnu-stat-bin"
-mkdir "$gnu_stat_bin"
-cat > "$gnu_stat_bin/stat" <<'EOF'
-#!/usr/bin/env sh
-case "$1" in
-  -c)
-    printf '1\n'
-    ;;
-  -f)
-    printf '255\n'
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-EOF
-chmod +x "$gnu_stat_bin/stat"
-gnu_stat_output="$(PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
+gnu_stat_bin="$(create_mock_stat_bin gnu)"
+gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=255 PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
 if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to prefer GNU stat link counts, got: %s\n' "$gnu_stat_output" >&2
   exit 1
 fi
 
-bsd_stat_bin="$temp_dir/bsd-stat-bin"
-mkdir "$bsd_stat_bin"
-cat > "$bsd_stat_bin/stat" <<'EOF'
-#!/usr/bin/env sh
-case "$1" in
-  -c)
-    exit 1
-    ;;
-  -f)
-    printf '1\n'
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-EOF
-chmod +x "$bsd_stat_bin/stat"
-bsd_stat_output="$(PATH="$bsd_stat_bin:$PATH" "$validator" "$valid_asset")"
+bsd_stat_bin="$(create_mock_stat_bin bsd)"
+bsd_stat_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=1 PATH="$bsd_stat_bin:$PATH" "$validator" "$valid_asset")"
 if [ "$bsd_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to fall back to BSD stat link counts, got: %s\n' "$bsd_stat_output" >&2
   exit 1
@@ -115,24 +111,8 @@ bsd_hardlink_target="$temp_dir/fideslayer-bsd-hardlink-target.svg"
 bsd_hardlinked_asset="$temp_dir/fideslayer-bsd-hardlinked.svg"
 touch "$bsd_hardlink_target"
 ln "$bsd_hardlink_target" "$bsd_hardlinked_asset"
-bsd_hardlink_stat_bin="$temp_dir/bsd-hardlink-stat-bin"
-mkdir "$bsd_hardlink_stat_bin"
-cat > "$bsd_hardlink_stat_bin/stat" <<'EOF'
-#!/usr/bin/env sh
-case "$1" in
-  -c)
-    exit 1
-    ;;
-  -f)
-    printf '2\n'
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-EOF
-chmod +x "$bsd_hardlink_stat_bin/stat"
-bsd_hardlink_output="$(PATH="$bsd_hardlink_stat_bin:$PATH" "$validator" "$bsd_hardlinked_asset" 2>&1)" || bsd_hardlink_status=$?
+bsd_hardlink_stat_bin="$(create_mock_stat_bin bsd-hardlink)"
+bsd_hardlink_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=2 PATH="$bsd_hardlink_stat_bin:$PATH" "$validator" "$bsd_hardlinked_asset" 2>&1)" || bsd_hardlink_status=$?
 if [ "${bsd_hardlink_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject hard links reported by BSD stat\n' >&2
   exit 1
@@ -143,14 +123,8 @@ if ! grep -Fq "invalid asset path: $bsd_hardlinked_asset (expected an unlinked r
   exit 1
 fi
 
-unavailable_stat_bin="$temp_dir/unavailable-stat-bin"
-mkdir "$unavailable_stat_bin"
-cat > "$unavailable_stat_bin/stat" <<'EOF'
-#!/usr/bin/env sh
-exit 1
-EOF
-chmod +x "$unavailable_stat_bin/stat"
-unavailable_stat_output="$(PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
+unavailable_stat_bin="$(create_mock_stat_bin unavailable)"
+unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=1 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
 if [ "${unavailable_stat_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject unavailable link-count metadata\n' >&2
   exit 1
@@ -161,24 +135,8 @@ if ! grep -Fq "unable to read link count: $valid_asset" <<<"$unavailable_stat_ou
   exit 1
 fi
 
-malformed_stat_bin="$temp_dir/malformed-stat-bin"
-mkdir "$malformed_stat_bin"
-cat > "$malformed_stat_bin/stat" <<'EOF'
-#!/usr/bin/env sh
-case "$1" in
-  -c)
-    printf 'not-a-number\n'
-    ;;
-  -f)
-    exit 1
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-EOF
-chmod +x "$malformed_stat_bin/stat"
-malformed_stat_output="$(PATH="$malformed_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_stat_status=$?
+malformed_stat_bin="$(create_mock_stat_bin malformed)"
+malformed_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=not-a-number MOCK_STAT_BSD_STATUS=1 PATH="$malformed_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_stat_status=$?
 if [ "${malformed_stat_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject malformed link-count metadata\n' >&2
   exit 1
@@ -189,24 +147,8 @@ if ! grep -Fq "invalid link count: $valid_asset (got: not-a-number)" <<<"$malfor
   exit 1
 fi
 
-malformed_gnu_stat_bin="$temp_dir/malformed-gnu-stat-bin"
-mkdir "$malformed_gnu_stat_bin"
-cat > "$malformed_gnu_stat_bin/stat" <<'EOF'
-#!/usr/bin/env sh
-case "$1" in
-  -c)
-    printf 'not-a-number\n'
-    ;;
-  -f)
-    printf '1\n'
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-EOF
-chmod +x "$malformed_gnu_stat_bin/stat"
-malformed_gnu_stat_output="$(PATH="$malformed_gnu_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_gnu_stat_status=$?
+malformed_gnu_stat_bin="$(create_mock_stat_bin malformed-gnu)"
+malformed_gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=not-a-number MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=1 PATH="$malformed_gnu_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_gnu_stat_status=$?
 if [ "${malformed_gnu_stat_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject malformed GNU link-count metadata without falling back to BSD stat\n' >&2
   exit 1
