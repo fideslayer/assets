@@ -59,6 +59,29 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
 done
 asset_paths=("${deduped_asset_paths[@]+${deduped_asset_paths[@]}}")
 
+has_symlinked_parent_directory() {
+  local parent_directory="$1"
+  while :; do
+    # macOS exposes /var as a system compatibility symlink to /private/var.
+    # It is outside an explicitly supplied asset path's controllable tree, so
+    # do not reject otherwise regular absolute paths under the system temp root.
+    if [ "$parent_directory" = '/var' ] && [ "$(readlink /var 2>/dev/null || true)" = 'private/var' ]; then
+      parent_directory='/'
+      continue
+    fi
+    if [ -L "$parent_directory" ]; then
+      return 0
+    fi
+
+    local next_parent_directory
+    next_parent_directory="$(dirname -- "$parent_directory")"
+    if [ "$next_parent_directory" = "$parent_directory" ]; then
+      return 1
+    fi
+    parent_directory="$next_parent_directory"
+  done
+}
+
 has_error=false
 checked_count=0
 for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
@@ -69,7 +92,7 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   fi
 
   asset_parent_directory="$(dirname -- "$asset_path")"
-  if [ -L "$asset_parent_directory" ]; then
+  if has_symlinked_parent_directory "$asset_parent_directory"; then
     printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
     has_error=true
     continue

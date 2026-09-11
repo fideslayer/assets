@@ -44,6 +44,8 @@ missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
 linked_parent_directory="$temp_dir/fideslayer-linked-parent"
 linked_parent_asset="$linked_parent_directory/fideslayer-mark.svg"
+linked_ancestor_directory="$temp_dir/fideslayer-linked-ancestor"
+linked_ancestor_asset="$linked_ancestor_directory/nested/fideslayer-mark.svg"
 hardlink_target="$temp_dir/fideslayer-hardlink-target.svg"
 hardlinked_asset="$temp_dir/fideslayer-hardlinked.svg"
 hardlinked_placeholder_directory="$temp_dir/placeholder-hardlink"
@@ -54,6 +56,9 @@ touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
 ln -s "$temp_dir" "$linked_parent_directory"
+mkdir -p "$temp_dir/fideslayer-real-ancestor/nested"
+touch "$temp_dir/fideslayer-real-ancestor/nested/fideslayer-mark.svg"
+ln -s "$temp_dir/fideslayer-real-ancestor" "$linked_ancestor_directory"
 
 help_output="$("$validator" --help)"
 if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$help_output"; then
@@ -123,6 +128,17 @@ fi
 
 if ! grep -Fq "invalid asset path: $linked_parent_asset (expected a regular file)" <<<"$linked_parent_output"; then
   printf 'expected validator to report a symlinked parent directory, got: %s\n' "$linked_parent_output" >&2
+  exit 1
+fi
+
+linked_ancestor_output="$("$validator" "$linked_ancestor_asset" 2>&1)" || linked_ancestor_status=$?
+if [ "${linked_ancestor_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an asset path through a symlinked ancestor directory\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $linked_ancestor_asset (expected a regular file)" <<<"$linked_ancestor_output"; then
+  printf 'expected validator to report a symlinked ancestor directory, got: %s\n' "$linked_ancestor_output" >&2
   exit 1
 fi
 
