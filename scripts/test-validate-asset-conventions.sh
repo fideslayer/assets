@@ -84,6 +84,28 @@ if ! grep -Fq 'invalid asset filename: -h' <<<"$literal_short_help_output"; then
   exit 1
 fi
 
+help_with_trailing_path_output="$(cd "$temp_dir" && "$validator" --help "$invalid_asset" 2>&1)" || help_with_trailing_path_status=$?
+if [ "${help_with_trailing_path_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject --help followed by another argument instead of printing help\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset filename: --help (use lowercase kebab-case with an extension)' <<<"$help_with_trailing_path_output"; then
+  printf 'expected validator to process --help itself as a literal explicit path when not the sole argument, got: %s\n' "$help_with_trailing_path_output" >&2
+  exit 1
+fi
+
+short_help_with_trailing_path_output="$(cd "$temp_dir" && "$validator" -h "$invalid_asset" 2>&1)" || short_help_with_trailing_path_status=$?
+if [ "${short_help_with_trailing_path_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject -h followed by another argument instead of printing help\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with an extension)' <<<"$short_help_with_trailing_path_output"; then
+  printf 'expected validator to process -h itself as a literal explicit path when not the sole argument, got: %s\n' "$short_help_with_trailing_path_output" >&2
+  exit 1
+fi
+
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
