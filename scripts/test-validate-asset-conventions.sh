@@ -223,6 +223,17 @@ for index in "${!invalid_paths[@]}"; do
   fi
 done
 
+foreign_locale_output="$(LC_ALL=tr_TR.UTF-8 LANG=tr_TR.UTF-8 "$validator" "$valid_asset" "$invalid_asset" 2>&1)" || foreign_locale_status=$?
+if [ "${foreign_locale_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an invalid filename under a foreign locale\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $invalid_asset" <<<"$foreign_locale_output"; then
+  printf 'expected validator filename checks to be locale-independent, got: %s\n' "$foreign_locale_output" >&2
+  exit 1
+fi
+
 outside_repo_output="$(cd "$temp_dir" && "$validator" 2>&1)" || outside_repo_status=$?
 if [ "${outside_repo_status:-0}" -eq 0 ]; then
   printf 'expected validator without explicit paths to reject a non-repository directory\n' >&2
