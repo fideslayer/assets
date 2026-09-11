@@ -52,6 +52,12 @@ touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
 
+help_output="$("$validator" --help)"
+if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$help_output"; then
+  printf 'expected validator help to describe explicit asset paths, got: %s\n' "$help_output" >&2
+  exit 1
+fi
+
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2

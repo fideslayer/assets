@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${1:-}" == '--help' || "${1:-}" == '-h' ]]; then
+  printf '%s\n' \
+    'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' \
+    '' \
+    'Validate explicit asset paths, or tracked assets in managed directories.' \
+    'Use -- before paths that begin with a hyphen.'
+  exit 0
+fi
+
 asset_paths=()
 if [ "$#" -gt 0 ]; then
   if [ "$1" = '--' ]; then
