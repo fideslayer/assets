@@ -7,7 +7,7 @@ set -euo pipefail
 # validation behaves identically regardless of the caller's environment.
 export LC_ALL=C
 
-if [[ "${1:-}" == '--help' || "${1:-}" == '-h' ]]; then
+if [[ "$#" -eq 1 && ( "$1" == '--help' || "$1" == '-h' ) ]]; then
   printf '%s\n' \
     'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' \
     '' \
