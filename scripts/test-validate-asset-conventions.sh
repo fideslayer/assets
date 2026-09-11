@@ -58,6 +58,32 @@ if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$
   exit 1
 fi
 
+literal_help_path="$temp_dir/--help"
+literal_short_help_path="$temp_dir/-h"
+touch "$literal_help_path" "$literal_short_help_path"
+
+literal_help_output="$(cd "$temp_dir" && "$validator" -- --help 2>&1)" || literal_help_status=$?
+if [ "${literal_help_status:-0}" -eq 0 ]; then
+  printf 'expected validator to validate a literal --help path after the delimiter\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset filename: --help' <<<"$literal_help_output"; then
+  printf 'expected validator to treat --help as a literal path after the delimiter, got: %s\n' "$literal_help_output" >&2
+  exit 1
+fi
+
+literal_short_help_output="$(cd "$temp_dir" && "$validator" -- -h 2>&1)" || literal_short_help_status=$?
+if [ "${literal_short_help_status:-0}" -eq 0 ]; then
+  printf 'expected validator to validate a literal -h path after the delimiter\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset filename: -h' <<<"$literal_short_help_output"; then
+  printf 'expected validator to treat -h as a literal path after the delimiter, got: %s\n' "$literal_short_help_output" >&2
+  exit 1
+fi
+
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
