@@ -125,6 +125,12 @@ if [ "$plural_output" != 'asset filename conventions passed (2 files checked)' ]
   exit 1
 fi
 
+duplicate_output="$("$validator" "$valid_asset" "$valid_asset")"
+if [ "$duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to deduplicate a repeated explicit asset path, got: %s\n' "$duplicate_output" >&2
+  exit 1
+fi
+
 gnu_stat_bin="$(create_mock_stat_bin gnu)"
 gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=255 PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
 if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then

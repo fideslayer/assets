@@ -38,6 +38,21 @@ else
   done < <(git ls-files -z -- brand icons illustrations logos social exports)
 fi
 
+deduped_asset_paths=()
+for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
+  is_duplicate=false
+  for seen_path in "${deduped_asset_paths[@]+${deduped_asset_paths[@]}}"; do
+    if [ "$seen_path" = "$asset_path" ]; then
+      is_duplicate=true
+      break
+    fi
+  done
+  if [ "$is_duplicate" = false ]; then
+    deduped_asset_paths+=("$asset_path")
+  fi
+done
+asset_paths=("${deduped_asset_paths[@]+${deduped_asset_paths[@]}}")
+
 has_error=false
 checked_count=0
 for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
