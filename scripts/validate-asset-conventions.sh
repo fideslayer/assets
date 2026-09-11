@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Bracket-expression ranges like [a-z0-9] depend on the active locale's
+# collation order; outside C/POSIX they can match unexpected characters
+# (or reject expected ones) on some platforms. Pin the locale so filename
+# validation behaves identically regardless of the caller's environment.
+export LC_ALL=C
+
 if [[ "${1:-}" == '--help' || "${1:-}" == '-h' ]]; then
   printf '%s\n' \
     'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' \
