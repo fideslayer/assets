@@ -42,6 +42,8 @@ invalid_extension="$temp_dir/fideslayer-mark.SVG"
 directory_asset="$temp_dir/fideslayer-directory.svg"
 missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
+linked_parent_directory="$temp_dir/fideslayer-linked-parent"
+linked_parent_asset="$linked_parent_directory/fideslayer-mark.svg"
 hardlink_target="$temp_dir/fideslayer-hardlink-target.svg"
 hardlinked_asset="$temp_dir/fideslayer-hardlinked.svg"
 hardlinked_placeholder_directory="$temp_dir/placeholder-hardlink"
@@ -51,6 +53,7 @@ touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
 touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
+ln -s "$temp_dir" "$linked_parent_directory"
 
 help_output="$("$validator" --help)"
 if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$help_output"; then
@@ -109,6 +112,17 @@ fi
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
+  exit 1
+fi
+
+linked_parent_output="$("$validator" "$linked_parent_asset" 2>&1)" || linked_parent_status=$?
+if [ "${linked_parent_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an asset path through a symlinked directory\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $linked_parent_asset (expected a regular file)" <<<"$linked_parent_output"; then
+  printf 'expected validator to report a symlinked parent directory, got: %s\n' "$linked_parent_output" >&2
   exit 1
 fi
 

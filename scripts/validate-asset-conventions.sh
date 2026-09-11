@@ -68,6 +68,13 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
     continue
   fi
 
+  asset_parent_directory="$(dirname -- "$asset_path")"
+  if [ -L "$asset_parent_directory" ]; then
+    printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
+    has_error=true
+    continue
+  fi
+
   stat_path="$asset_path"
   if [[ "$stat_path" == -* ]]; then
     stat_path="./$stat_path"
