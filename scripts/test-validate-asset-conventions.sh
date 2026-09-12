@@ -60,6 +60,18 @@ mkdir -p "$temp_dir/fideslayer-real-ancestor/nested"
 touch "$temp_dir/fideslayer-real-ancestor/nested/fideslayer-mark.svg"
 ln -s "$temp_dir/fideslayer-real-ancestor" "$linked_ancestor_directory"
 
+# macOS provides /var as a compatibility symlink to /private/var. Asset paths
+# below the temp root must remain valid through that system-owned alias.
+physical_temp_dir="$(cd -P "$temp_dir" && pwd)"
+if [ "$(readlink /var 2>/dev/null || true)" = 'private/var' ] && [[ "$physical_temp_dir" == /private/var/* ]]; then
+  var_compatible_asset="/var/${physical_temp_dir#/private/var/}/fideslayer-mark.svg"
+  var_compatible_output="$("$validator" "$var_compatible_asset")"
+  if [ "$var_compatible_output" != 'asset filename conventions passed (1 file checked)' ]; then
+    printf 'expected validator to accept an asset path through the macOS /var compatibility symlink, got: %s\n' "$var_compatible_output" >&2
+    exit 1
+  fi
+fi
+
 help_output="$("$validator" --help)"
 if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$help_output"; then
   printf 'expected validator help to describe explicit asset paths, got: %s\n' "$help_output" >&2
