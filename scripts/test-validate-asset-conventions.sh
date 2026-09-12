@@ -39,6 +39,8 @@ second_valid_asset="$temp_dir/fideslayer-wordmark.svg"
 placeholder_asset="$temp_dir/.gitkeep"
 invalid_asset="$temp_dir/FidesLayer Mark.svg"
 invalid_extension="$temp_dir/fideslayer-mark.SVG"
+newline_filename_asset="$temp_dir/fideslayer
+mark.svg"
 directory_asset="$temp_dir/fideslayer-directory.svg"
 missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
@@ -52,6 +54,7 @@ hardlinked_placeholder_directory="$temp_dir/placeholder-hardlink"
 hardlinked_placeholder="$hardlinked_placeholder_directory/.gitkeep"
 dash_prefixed_asset="$temp_dir/-fideslayer.svg"
 touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
+touch "$newline_filename_asset"
 touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
@@ -129,6 +132,17 @@ fi
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
+  exit 1
+fi
+
+newline_filename_output="$("$validator" "$newline_filename_asset" 2>&1)" || newline_filename_status=$?
+if [ "${newline_filename_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an asset filename containing a newline\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $newline_filename_asset" <<<"$newline_filename_output"; then
+  printf 'expected validator to preserve newline-containing filename diagnostics, got: %s\n' "$newline_filename_output" >&2
   exit 1
 fi
 
