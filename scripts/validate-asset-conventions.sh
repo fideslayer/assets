@@ -102,14 +102,21 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   if [[ "$stat_path" == -* ]]; then
     stat_path="./$stat_path"
   fi
+  gnu_stat_status=0
+  bsd_stat_status=0
   if link_count="$(stat -c '%h' "$stat_path" 2>/dev/null)"; then
     :
-  elif link_count="$(stat -f '%l' "$stat_path" 2>/dev/null)"; then
-    :
   else
-    printf 'unable to read link count: %s\n' "$asset_path" >&2
-    has_error=true
-    continue
+    gnu_stat_status=$?
+    if link_count="$(stat -f '%l' "$stat_path" 2>/dev/null)"; then
+      :
+    else
+      bsd_stat_status=$?
+      printf 'unable to read link count: %s (stat -c exited %s, stat -f exited %s)\n' \
+        "$asset_path" "$gnu_stat_status" "$bsd_stat_status" >&2
+      has_error=true
+      continue
+    fi
   fi
   if [[ ! "$link_count" =~ ^[0-9]+$ ]]; then
     printf 'invalid link count: %s (got: %s)\n' "$asset_path" "$link_count" >&2
