@@ -135,6 +135,12 @@ if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; 
   exit 1
 fi
 
+delimited_valid_output="$("$validator" -- "$valid_asset")"
+if [ "$delimited_valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to accept a valid explicit asset path after the delimiter, got: %s\n' "$delimited_valid_output" >&2
+  exit 1
+fi
+
 newline_filename_output="$("$validator" "$newline_filename_asset" 2>&1)" || newline_filename_status=$?
 if [ "${newline_filename_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an asset filename containing a newline\n' >&2
