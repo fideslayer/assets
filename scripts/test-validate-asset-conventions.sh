@@ -456,3 +456,20 @@ if ! grep -Fq "invalid asset filename: logos/FidesLayer tracked.svg" <<<"$whites
   printf "expected validator to preserve whitespace in the tracked filename diagnostic, got: %s\n" "$whitespace_output" >&2
   exit 1
 fi
+
+newline_tracked_asset="$default_repo/logos/fideslayer
+newline.svg"
+touch "$newline_tracked_asset"
+git -C "$default_repo" add -- "$newline_tracked_asset"
+default_newline_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_newline_status=$?
+if [ "${default_newline_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked filename containing a newline discovered by default\n" >&2
+  exit 1
+fi
+
+relative_newline_tracked_asset="logos/fideslayer
+newline.svg"
+if ! grep -Fq "invalid asset filename: $relative_newline_tracked_asset" <<<"$default_newline_output"; then
+  printf "expected validator to preserve the newline-containing tracked filename diagnostic, got: %s\n" "$default_newline_output" >&2
+  exit 1
+fi
