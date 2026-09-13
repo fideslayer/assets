@@ -9,6 +9,7 @@ trap 'rm -rf "$temp_dir"' EXIT
 create_mock_stat_bin() {
   local mock_stat_bin="$temp_dir/mock-stat-bin-$1"
   mkdir "$mock_stat_bin"
+  # shellcheck disable=SC2016 # The single quotes intentionally preserve mock-script variables.
   printf '%s\n' \
     '#!/usr/bin/env sh' \
     'case "$1" in' \
