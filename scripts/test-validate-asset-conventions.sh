@@ -88,6 +88,14 @@ if [ "$(readlink /tmp 2>/dev/null || true)" = 'private/tmp' ]; then
     printf 'expected validator to accept an asset path through the macOS /tmp compatibility symlink, got: %s\n' "$tmp_compatible_output" >&2
     exit 1
   fi
+
+  physical_tmp_compatible_asset="$(cd -P "$tmp_compatible_directory" && pwd)/fideslayer-mark.svg"
+  tmp_alias_duplicate_output="$("$validator" "$tmp_compatible_asset" "$physical_tmp_compatible_asset")"
+  if [ "$tmp_alias_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
+    printf 'expected validator to deduplicate macOS /tmp and /private/tmp aliases, got: %s\n' "$tmp_alias_duplicate_output" >&2
+    exit 1
+  fi
+
   rm -rf "$tmp_compatible_directory"
 fi
 
