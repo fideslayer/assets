@@ -4,7 +4,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 validator="$repo_root/scripts/validate-asset-conventions.sh"
 temp_dir="$(mktemp -d)"
-trap 'rm -rf "$temp_dir"' EXIT
+tmp_compatible_directory=''
+trap 'rm -rf "$temp_dir" "$tmp_compatible_directory"' EXIT
 
 create_mock_stat_bin() {
   local mock_stat_bin="$temp_dir/mock-stat-bin-$1"
