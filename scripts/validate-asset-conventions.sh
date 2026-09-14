@@ -42,7 +42,7 @@ deduped_asset_paths=()
 deduped_asset_path_keys=()
 for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   asset_path_key="$asset_path"
-  if asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" 2>/dev/null && pwd)"; then
+  if asset_directory="$(cd -L -- "$(dirname -- "$asset_path")" 2>/dev/null && pwd -L)"; then
     asset_path_key="$asset_directory/$(basename -- "$asset_path")"
   fi
   is_duplicate=false

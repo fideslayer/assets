@@ -164,6 +164,17 @@ if ! grep -Fq "invalid asset path: $linked_parent_asset (expected a regular file
   exit 1
 fi
 
+linked_parent_with_valid_asset_output="$("$validator" "$valid_asset" "$linked_parent_asset" 2>&1)" || linked_parent_with_valid_asset_status=$?
+if [ "${linked_parent_with_valid_asset_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a symlinked parent even when its target was validated first\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $linked_parent_asset (expected a regular file)" <<<"$linked_parent_with_valid_asset_output"; then
+  printf 'expected validator to report a symlinked parent after validating its target, got: %s\n' "$linked_parent_with_valid_asset_output" >&2
+  exit 1
+fi
+
 linked_ancestor_output="$("$validator" "$linked_ancestor_asset" 2>&1)" || linked_ancestor_status=$?
 if [ "${linked_ancestor_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an asset path through a symlinked ancestor directory\n' >&2
