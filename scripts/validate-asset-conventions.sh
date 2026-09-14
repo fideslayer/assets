@@ -38,27 +38,6 @@ else
   done < <(git ls-files -z -- brand icons illustrations logos social exports)
 fi
 
-deduped_asset_paths=()
-deduped_asset_path_keys=()
-for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
-  asset_path_key="$asset_path"
-  if asset_directory="$(cd -L -- "$(dirname -- "$asset_path")" 2>/dev/null && pwd -L)"; then
-    asset_path_key="$asset_directory/$(basename -- "$asset_path")"
-  fi
-  is_duplicate=false
-  for seen_path_key in "${deduped_asset_path_keys[@]+${deduped_asset_path_keys[@]}}"; do
-    if [ "$seen_path_key" = "$asset_path_key" ]; then
-      is_duplicate=true
-      break
-    fi
-  done
-  if [ "$is_duplicate" = false ]; then
-    deduped_asset_paths+=("$asset_path")
-    deduped_asset_path_keys+=("$asset_path_key")
-  fi
-done
-asset_paths=("${deduped_asset_paths[@]+${deduped_asset_paths[@]}}")
-
 has_symlinked_parent_directory() {
   local parent_directory="$1"
   while :; do
@@ -89,6 +68,7 @@ has_symlinked_parent_directory() {
 
 has_error=false
 checked_count=0
+checked_asset_path_keys=()
 for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   if [[ ! -f "$asset_path" || -L "$asset_path" ]]; then
     printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
@@ -138,6 +118,20 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   if [ "$filename" = '.gitkeep' ]; then
     continue
   fi
+
+  asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" && pwd -P)"
+  asset_path_key="$asset_directory/$(basename -- "$asset_path")"
+  is_duplicate=false
+  for seen_path_key in "${checked_asset_path_keys[@]+${checked_asset_path_keys[@]}}"; do
+    if [ "$seen_path_key" = "$asset_path_key" ]; then
+      is_duplicate=true
+      break
+    fi
+  done
+  if [ "$is_duplicate" = true ]; then
+    continue
+  fi
+  checked_asset_path_keys+=("$asset_path_key")
 
   checked_count=$((checked_count + 1))
   if [[ ! "$filename" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$ ]]; then
