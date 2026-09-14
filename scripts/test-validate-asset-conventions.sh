@@ -74,6 +74,13 @@ if [ "$(readlink /var 2>/dev/null || true)" = 'private/var' ] && [[ "$physical_t
     printf 'expected validator to accept an asset path through the macOS /var compatibility symlink, got: %s\n' "$var_compatible_output" >&2
     exit 1
   fi
+
+  physical_var_asset="$physical_temp_dir/fideslayer-mark.svg"
+  var_alias_duplicate_output="$("$validator" "$var_compatible_asset" "$physical_var_asset")"
+  if [ "$var_alias_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
+    printf 'expected validator to deduplicate macOS /var and /private/var aliases, got: %s\n' "$var_alias_duplicate_output" >&2
+    exit 1
+  fi
 fi
 
 # macOS also exposes /tmp as a compatibility symlink to /private/tmp. A valid
