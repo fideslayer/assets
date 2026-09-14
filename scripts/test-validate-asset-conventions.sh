@@ -598,3 +598,18 @@ if ! grep -Fq "invalid asset filename: $relative_carriage_return_tracked_asset" 
   printf "expected validator to preserve the carriage-return-containing tracked filename diagnostic, got: %s\n" "$default_carriage_return_output" >&2
   exit 1
 fi
+
+tab_tracked_asset="${default_repo}/logos/fideslayer"$'\t'"mark.svg"
+touch "$tab_tracked_asset"
+git -C "$default_repo" add -- "$tab_tracked_asset"
+default_tab_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_tab_status=$?
+if [ "${default_tab_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked filename containing a tab discovered by default\n" >&2
+  exit 1
+fi
+
+relative_tab_tracked_asset="logos/fideslayer"$'\t'"mark.svg"
+if ! grep -Fq "invalid asset filename: $relative_tab_tracked_asset" <<<"$default_tab_output"; then
+  printf "expected validator to preserve the tab-containing tracked filename diagnostic, got: %s\n" "$default_tab_output" >&2
+  exit 1
+fi
