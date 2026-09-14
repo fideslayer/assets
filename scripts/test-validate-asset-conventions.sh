@@ -297,6 +297,18 @@ if ! grep -Fq "invalid link count: $valid_asset (got: )" <<<"$empty_bsd_stat_out
   exit 1
 fi
 
+malformed_bsd_stat_bin="$(create_mock_stat_bin malformed-bsd)"
+malformed_bsd_stat_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=not-a-number PATH="$malformed_bsd_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || malformed_bsd_stat_status=$?
+if [ "${malformed_bsd_stat_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a malformed BSD link count\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid link count: $valid_asset (got: not-a-number)" <<<"$malformed_bsd_stat_output"; then
+  printf 'expected validator to preserve malformed BSD link-count diagnostics, got: %s\n' "$malformed_bsd_stat_output" >&2
+  exit 1
+fi
+
 bsd_hardlink_target="$temp_dir/fideslayer-bsd-hardlink-target.svg"
 bsd_hardlinked_asset="$temp_dir/fideslayer-bsd-hardlinked.svg"
 touch "$bsd_hardlink_target"
