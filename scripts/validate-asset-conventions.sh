@@ -62,10 +62,15 @@ asset_paths=("${deduped_asset_paths[@]+${deduped_asset_paths[@]}}")
 has_symlinked_parent_directory() {
   local parent_directory="$1"
   while :; do
-    # macOS exposes /var as a system compatibility symlink to /private/var.
-    # It is outside an explicitly supplied asset path's controllable tree, so
-    # do not reject otherwise regular absolute paths under the system temp root.
+    # macOS exposes /var and /tmp as system compatibility symlinks below
+    # /private. They are outside an explicitly supplied asset path's
+    # controllable tree, so do not reject otherwise regular absolute paths
+    # below those system-owned aliases.
     if [ "$parent_directory" = '/var' ] && [ "$(readlink /var 2>/dev/null || true)" = 'private/var' ]; then
+      parent_directory='/'
+      continue
+    fi
+    if [ "$parent_directory" = '/tmp' ] && [ "$(readlink /tmp 2>/dev/null || true)" = 'private/tmp' ]; then
       parent_directory='/'
       continue
     fi
