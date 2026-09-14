@@ -285,6 +285,18 @@ if [ "$bsd_stat_output" != 'asset filename conventions passed (1 file checked)' 
   exit 1
 fi
 
+empty_bsd_stat_bin="$(create_mock_stat_bin empty-bsd)"
+empty_bsd_stat_output="$(MOCK_STAT_GNU_STATUS=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT='' PATH="$empty_bsd_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || empty_bsd_stat_status=$?
+if [ "${empty_bsd_stat_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an empty BSD link count\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid link count: $valid_asset (got: )" <<<"$empty_bsd_stat_output"; then
+  printf 'expected validator to preserve empty BSD link-count diagnostics, got: %s\n' "$empty_bsd_stat_output" >&2
+  exit 1
+fi
+
 bsd_hardlink_target="$temp_dir/fideslayer-bsd-hardlink-target.svg"
 bsd_hardlinked_asset="$temp_dir/fideslayer-bsd-hardlinked.svg"
 touch "$bsd_hardlink_target"
