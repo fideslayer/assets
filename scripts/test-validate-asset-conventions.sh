@@ -372,6 +372,18 @@ if ! grep -Fq "invalid link count: $valid_asset (got: not-a-number)" <<<"$malfor
   exit 1
 fi
 
+empty_gnu_stat_bin="$(create_mock_stat_bin empty-gnu)"
+empty_gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT='' MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=1 PATH="$empty_gnu_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || empty_gnu_stat_status=$?
+if [ "${empty_gnu_stat_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an empty GNU link count without falling back to BSD stat\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid link count: $valid_asset (got: )" <<<"$empty_gnu_stat_output"; then
+  printf 'expected validator to preserve empty GNU link-count diagnostics, got: %s\n' "$empty_gnu_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 mkdir "$hardlinked_placeholder_directory"
