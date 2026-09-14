@@ -570,3 +570,18 @@ if ! grep -Fq "invalid asset filename: $relative_newline_tracked_asset" <<<"$def
   printf "expected validator to preserve the newline-containing tracked filename diagnostic, got: %s\n" "$default_newline_output" >&2
   exit 1
 fi
+
+carriage_return_tracked_asset="${default_repo}/logos/fideslayer"$'\r'"mark.svg"
+touch "$carriage_return_tracked_asset"
+git -C "$default_repo" add -- "$carriage_return_tracked_asset"
+default_carriage_return_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_carriage_return_status=$?
+if [ "${default_carriage_return_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked filename containing a carriage return discovered by default\n" >&2
+  exit 1
+fi
+
+relative_carriage_return_tracked_asset="logos/fideslayer"$'\r'"mark.svg"
+if ! grep -Fq "invalid asset filename: $relative_carriage_return_tracked_asset" <<<"$default_carriage_return_output"; then
+  printf "expected validator to preserve the carriage-return-containing tracked filename diagnostic, got: %s\n" "$default_carriage_return_output" >&2
+  exit 1
+fi
