@@ -76,6 +76,21 @@ if [ "$(readlink /var 2>/dev/null || true)" = 'private/var' ] && [[ "$physical_t
   fi
 fi
 
+# macOS also exposes /tmp as a compatibility symlink to /private/tmp. A valid
+# explicitly supplied asset path through that system-owned alias must remain
+# valid, just like the /var alias above.
+if [ "$(readlink /tmp 2>/dev/null || true)" = 'private/tmp' ]; then
+  tmp_compatible_directory="$(mktemp -d /tmp/fideslayer-assets-XXXXXX)"
+  tmp_compatible_asset="$tmp_compatible_directory/fideslayer-mark.svg"
+  touch "$tmp_compatible_asset"
+  tmp_compatible_output="$("$validator" "$tmp_compatible_asset")"
+  if [ "$tmp_compatible_output" != 'asset filename conventions passed (1 file checked)' ]; then
+    printf 'expected validator to accept an asset path through the macOS /tmp compatibility symlink, got: %s\n' "$tmp_compatible_output" >&2
+    exit 1
+  fi
+  rm -rf "$tmp_compatible_directory"
+fi
+
 help_output="$("$validator" --help)"
 if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$help_output"; then
   printf 'expected validator help to describe explicit asset paths, got: %s\n' "$help_output" >&2
