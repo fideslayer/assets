@@ -77,6 +77,9 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   fi
 
   asset_parent_directory="$(dirname -- "$asset_path")"
+  if [[ "$asset_parent_directory" != /* ]]; then
+    asset_parent_directory="$PWD/$asset_parent_directory"
+  fi
   if has_symlinked_parent_directory "$asset_parent_directory"; then
     printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
     has_error=true
