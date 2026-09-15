@@ -220,6 +220,17 @@ if ! grep -Fq "invalid asset path: $linked_parent_asset (expected a regular file
   exit 1
 fi
 
+relative_linked_parent_output="$(cd "$linked_parent_directory" && "$validator" fideslayer-mark.svg 2>&1)" || relative_linked_parent_status=$?
+if [ "${relative_linked_parent_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a relative asset path from a symlinked parent directory\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset path: fideslayer-mark.svg (expected a regular file)' <<<"$relative_linked_parent_output"; then
+  printf 'expected validator to report a relative asset path through a symlinked parent directory, got: %s\n' "$relative_linked_parent_output" >&2
+  exit 1
+fi
+
 linked_parent_with_valid_asset_output="$("$validator" "$valid_asset" "$linked_parent_asset" 2>&1)" || linked_parent_with_valid_asset_status=$?
 if [ "${linked_parent_with_valid_asset_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject a symlinked parent even when its target was validated first\n' >&2
