@@ -665,3 +665,19 @@ if ! grep -Fq "invalid asset filename: $relative_tab_tracked_asset" <<<"$default
   printf "expected validator to preserve the tab-containing tracked filename diagnostic, got: %s\n" "$default_tab_output" >&2
   exit 1
 fi
+
+# The default tracked-path mode receives filenames directly from Git. Cover a
+# leading dash here so a future change cannot accidentally treat it as an option.
+dash_tracked_asset="$default_repo/logos/-fideslayer.svg"
+touch "$dash_tracked_asset"
+git -C "$default_repo" add -- "$dash_tracked_asset"
+default_dash_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_dash_status=$?
+if [ "${default_dash_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked filename beginning with a dash discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: logos/-fideslayer.svg" <<<"$default_dash_output"; then
+  printf "expected validator to preserve the dash-prefixed tracked filename diagnostic, got: %s\n" "$default_dash_output" >&2
+  exit 1
+fi
