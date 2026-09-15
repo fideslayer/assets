@@ -44,6 +44,7 @@ invalid_extension="$temp_dir/fideslayer-mark.SVG"
 newline_filename_asset="$temp_dir/fideslayer
 mark.svg"
 carriage_return_filename_asset="${temp_dir}/fideslayer"$'\r'"mark.svg"
+unicode_filename_asset="$temp_dir/fideslayer-é.svg"
 directory_asset="$temp_dir/fideslayer-directory.svg"
 missing_asset="$temp_dir/fideslayer-missing.svg"
 linked_asset="$temp_dir/fideslayer-linked.svg"
@@ -59,6 +60,7 @@ dash_prefixed_asset="$temp_dir/-fideslayer.svg"
 touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
 touch "$newline_filename_asset"
 touch "$carriage_return_filename_asset"
+touch "$unicode_filename_asset"
 touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
 ln -s "$valid_asset" "$linked_asset"
@@ -206,6 +208,17 @@ fi
 
 if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset" <<<"$carriage_return_filename_output"; then
   printf 'expected validator to preserve carriage-return-containing explicit filename diagnostics, got: %s\n' "$carriage_return_filename_output" >&2
+  exit 1
+fi
+
+unicode_filename_output="$("$validator" "$unicode_filename_asset" 2>&1)" || unicode_filename_status=$?
+if [ "${unicode_filename_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a Unicode asset filename\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_filename_output"; then
+  printf 'expected validator to preserve Unicode filename diagnostics, got: %s\n' "$unicode_filename_output" >&2
   exit 1
 fi
 
