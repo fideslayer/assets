@@ -554,6 +554,22 @@ fi
 git -C "$default_repo" rm --quiet --cached "logos/fideslayer-hardlinked.svg"
 rm "$default_repo/logos/fideslayer-hardlinked.svg"
 
+ln "$default_repo/logos/fideslayer-logos.svg" "$default_repo/logos/.gitkeep"
+git -C "$default_repo" add "logos/.gitkeep"
+default_hardlinked_placeholder_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_hardlinked_placeholder_status=$?
+if [ "${default_hardlinked_placeholder_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked hard-linked .gitkeep placeholder discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: logos/.gitkeep (expected an unlinked regular file)" <<<"$default_hardlinked_placeholder_output"; then
+  printf "expected validator to reject a tracked hard-linked .gitkeep placeholder, got: %s\n" "$default_hardlinked_placeholder_output" >&2
+  exit 1
+fi
+
+git -C "$default_repo" rm --quiet --cached "logos/.gitkeep"
+rm "$default_repo/logos/.gitkeep"
+
 touch "$default_repo/logos/FidesLayer tracked.svg"
 git -C "$default_repo" add "logos/FidesLayer tracked.svg"
 whitespace_output="$(cd "$default_repo" && "$validator" 2>&1)" || whitespace_status=$?
