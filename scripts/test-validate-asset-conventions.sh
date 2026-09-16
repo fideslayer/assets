@@ -681,3 +681,18 @@ if ! grep -Fq "invalid asset filename: logos/-fideslayer.svg" <<<"$default_dash_
   printf "expected validator to preserve the dash-prefixed tracked filename diagnostic, got: %s\n" "$default_dash_output" >&2
   exit 1
 fi
+
+# A gitlink (mode 160000) is how Git records a submodule commit in the index.
+# It has no working-tree regular file behind it, so default tracked-asset
+# discovery must reject it the same way it rejects any other non-regular path.
+git -C "$default_repo" update-index --add --cacheinfo 160000,4b825dc642cb6eb9a060e54bf8d69288fbee4904,logos/fideslayer-gitlink
+default_gitlink_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_gitlink_status=$?
+if [ "${default_gitlink_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a tracked gitlink discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: logos/fideslayer-gitlink (expected a regular file)" <<<"$default_gitlink_output"; then
+  printf "expected validator to reject a tracked gitlink discovered by default, got: %s\n" "$default_gitlink_output" >&2
+  exit 1
+fi
