@@ -328,6 +328,23 @@ if [ "$parent_directory_duplicate_output" != 'asset filename conventions passed 
   exit 1
 fi
 
+# On a case-insensitive filesystem (macOS's default APFS), two explicit paths
+# that differ only in directory case can still resolve to the same file. The
+# validator must deduplicate them by identity, not by the literal path string.
+case_insensitive_probe_dir="$temp_dir/CaseProbe"
+mkdir "$case_insensitive_probe_dir"
+if [ -d "$temp_dir/caseprobe" ]; then
+  mixed_case_directory="$temp_dir/MixedCaseDir"
+  lower_case_directory="$temp_dir/mixedcasedir"
+  mkdir "$mixed_case_directory"
+  touch "$mixed_case_directory/fideslayer-mark.svg"
+  case_insensitive_duplicate_output="$("$validator" "$mixed_case_directory/fideslayer-mark.svg" "$lower_case_directory/fideslayer-mark.svg")"
+  if [ "$case_insensitive_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
+    printf 'expected validator to deduplicate case-differing paths to the same file, got: %s\n' "$case_insensitive_duplicate_output" >&2
+    exit 1
+  fi
+fi
+
 gnu_stat_bin="$(create_mock_stat_bin gnu)"
 gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=255 PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
 if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
