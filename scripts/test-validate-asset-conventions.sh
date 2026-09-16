@@ -696,3 +696,19 @@ if ! grep -Fq "invalid asset path: logos/fideslayer-gitlink (expected a regular 
   printf "expected validator to reject a tracked gitlink discovered by default, got: %s\n" "$default_gitlink_output" >&2
   exit 1
 fi
+
+# Default discovery reads Git's index, so a hidden tracked filename must not
+# bypass the kebab-case convention just because shell globs would skip it.
+hidden_tracked_asset="$default_repo/logos/.fideslayer.svg"
+touch "$hidden_tracked_asset"
+git -C "$default_repo" add -- "$hidden_tracked_asset"
+default_hidden_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_hidden_status=$?
+if [ "${default_hidden_status:-0}" -eq 0 ]; then
+  printf "expected validator to reject a hidden tracked filename discovered by default\n" >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg" <<<"$default_hidden_output"; then
+  printf "expected validator to preserve the hidden tracked filename diagnostic, got: %s\n" "$default_hidden_output" >&2
+  exit 1
+fi
