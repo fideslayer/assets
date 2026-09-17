@@ -345,6 +345,50 @@ if [ -d "$temp_dir/caseprobe" ]; then
   fi
 fi
 
+# When device:inode metadata cannot be parsed from either stat dialect, the
+# validator falls back to deduplicating by resolved directory path plus
+# filename. Force that fallback with a mock stat that answers link-count
+# queries correctly but returns an unparseable value for device:inode
+# queries, so this branch is not silently left uncovered.
+no_inode_stat_bin="$temp_dir/mock-stat-bin-no-inode"
+mkdir "$no_inode_stat_bin"
+# shellcheck disable=SC2016 # The single quotes intentionally preserve mock-script variables.
+printf '%s\n' \
+  '#!/usr/bin/env sh' \
+  'format="$2"' \
+  'case "$1" in' \
+  '  -c)' \
+  '    if [ "$format" = "%d:%i" ]; then' \
+  '      printf "not-an-inode\n"' \
+  '    else' \
+  '      printf "1\n"' \
+  '    fi' \
+  '    ;;' \
+  '  -f)' \
+  '    if [ "$format" = "%d:%i" ]; then' \
+  '      printf "not-an-inode\n"' \
+  '    else' \
+  '      printf "1\n"' \
+  '    fi' \
+  '    ;;' \
+  '  *)' \
+  '    exit 1' \
+  '    ;;' \
+  'esac' > "$no_inode_stat_bin/stat"
+chmod +x "$no_inode_stat_bin/stat"
+
+no_inode_duplicate_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$temp_dir/./fideslayer-mark.svg")"
+if [ "$no_inode_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to deduplicate equivalent explicit asset paths via the resolved-path fallback when device:inode metadata is unavailable, got: %s\n' "$no_inode_duplicate_output" >&2
+  exit 1
+fi
+
+no_inode_distinct_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset")"
+if [ "$no_inode_distinct_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected validator to treat distinct filenames as distinct via the resolved-path fallback when device:inode metadata is unavailable, got: %s\n' "$no_inode_distinct_output" >&2
+  exit 1
+fi
+
 gnu_stat_bin="$(create_mock_stat_bin gnu)"
 gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=255 PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
 if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
