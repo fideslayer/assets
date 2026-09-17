@@ -737,3 +737,18 @@ if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg" <<<"$default_hidde
   printf "expected validator to preserve the hidden tracked filename diagnostic, got: %s\n" "$default_hidden_output" >&2
   exit 1
 fi
+
+# The asset-conventions workflow relies on concurrency cancellation to keep
+# superseded runs from racing each other on the same ref; guard the exact
+# group key and cancel-in-progress flag so a future edit cannot silently
+# drop it.
+workflow_file="$repo_root/.github/workflows/asset-conventions.yml"
+if ! grep -Fq 'group: ${{ github.workflow }}-${{ github.ref }}' "$workflow_file"; then
+  printf "expected asset-conventions workflow to define the concurrency group, got:\n%s\n" "$(cat "$workflow_file")" >&2
+  exit 1
+fi
+
+if ! grep -Fq 'cancel-in-progress: true' "$workflow_file"; then
+  printf "expected asset-conventions workflow to cancel in-progress runs, got:\n%s\n" "$(cat "$workflow_file")" >&2
+  exit 1
+fi
