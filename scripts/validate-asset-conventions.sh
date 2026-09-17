@@ -122,8 +122,17 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
     continue
   fi
 
-  asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" && pwd -P)"
-  asset_path_key="$asset_directory/$(basename -- "$asset_path")"
+  # Prefer a device:inode key so two paths that resolve to the same file are
+  # deduplicated even when they differ only in case on a case-insensitive
+  # filesystem (e.g. macOS's default APFS). Fall back to the resolved path
+  # string if inode metadata is unavailable.
+  inode_key="$(stat -c '%d:%i' "$stat_path" 2>/dev/null || stat -f '%d:%i' "$stat_path" 2>/dev/null || true)"
+  if [[ "$inode_key" =~ ^[0-9]+:[0-9]+$ ]]; then
+    asset_path_key="$inode_key"
+  else
+    asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" && pwd -P)"
+    asset_path_key="$asset_directory/$(basename -- "$asset_path")"
+  fi
   is_duplicate=false
   for seen_path_key in "${checked_asset_path_keys[@]+${checked_asset_path_keys[@]}}"; do
     if [ "$seen_path_key" = "$asset_path_key" ]; then
