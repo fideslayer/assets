@@ -782,11 +782,21 @@ if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg" <<<"$default_hidde
   exit 1
 fi
 
-# The asset-conventions workflow relies on concurrency cancellation to keep
-# superseded runs from racing each other on the same ref; guard the exact
-# group key and cancel-in-progress flag so a future edit cannot silently
-# drop it.
+# The asset-conventions workflow relies on a current checkout action,
+# validation commands, and concurrency cancellation. Guard the exact workflow
+# contract so a future edit cannot silently drop any of those protections.
 workflow_file="$repo_root/.github/workflows/asset-conventions.yml"
+for expected_step in \
+  'uses: actions/checkout@v7' \
+  'run: bash scripts/validate-asset-conventions.sh' \
+  'run: bash scripts/test-validate-asset-conventions.sh'; do
+  if ! grep -Fq "$expected_step" "$workflow_file"; then
+    printf "expected asset-conventions workflow to include %s, got:\n%s\n" \
+      "$expected_step" "$(cat "$workflow_file")" >&2
+    exit 1
+  fi
+done
+
 # shellcheck disable=SC2016 # GitHub expression must remain a literal workflow contract.
 if ! grep -Fq 'group: ${{ github.workflow }}-${{ github.ref }}' "$workflow_file"; then
   printf "expected asset-conventions workflow to define the concurrency group, got:\n%s\n" "$(cat "$workflow_file")" >&2
