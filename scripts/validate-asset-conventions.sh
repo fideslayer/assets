@@ -130,7 +130,15 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   if [[ "$inode_key" =~ ^[0-9]+:[0-9]+$ ]]; then
     asset_path_key="$inode_key"
   else
-    asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" && pwd -P)"
+    # A subshell command substitution failing here would otherwise trigger
+    # `set -e` and abort the whole script mid-loop, silently skipping every
+    # remaining asset path instead of reporting this one and continuing like
+    # every other failure mode below.
+    if ! asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" 2>/dev/null && pwd -P)"; then
+      printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
+      has_error=true
+      continue
+    fi
     asset_path_key="$asset_directory/$(basename -- "$asset_path")"
   fi
   is_duplicate=false

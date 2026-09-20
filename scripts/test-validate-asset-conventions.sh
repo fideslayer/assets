@@ -389,6 +389,48 @@ if [ "$no_inode_distinct_output" != 'asset filename conventions passed (2 files 
   exit 1
 fi
 
+# The resolved-path fallback above canonicalizes the asset's parent directory
+# with `cd -P`. If that directory becomes unresolvable at that exact point
+# (for example a concurrent removal), the validator must report the asset as
+# invalid and keep checking the rest of the arguments instead of letting the
+# failure escape as an uncaught `set -e` abort that silently drops every
+# remaining asset path. Force that failure deterministically with a mock
+# `dirname` that reports an unresolvable parent only for this asset, layered
+# on the no-inode stat mock so execution reaches the fallback at all.
+unresolvable_parent_bin="$temp_dir/mock-bin-unresolvable-parent"
+mkdir "$unresolvable_parent_bin"
+cp "$no_inode_stat_bin/stat" "$unresolvable_parent_bin/stat"
+real_dirname_bin="$(command -v dirname)"
+vanished_parent_directory="$temp_dir/fideslayer-vanished-parent"
+cat > "$unresolvable_parent_bin/dirname" <<EOF
+#!/usr/bin/env sh
+if [ "\$1" = '--' ] && [ "\$2" = "$valid_asset" ]; then
+  printf '%s\n' "$vanished_parent_directory"
+  exit 0
+fi
+exec "$real_dirname_bin" "\$@"
+EOF
+chmod +x "$unresolvable_parent_bin/dirname"
+
+unresolvable_parent_output="$(PATH="$unresolvable_parent_bin:$PATH" "$validator" "$valid_asset" "$invalid_asset" 2>&1)" || unresolvable_parent_status=$?
+if [ "${unresolvable_parent_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an asset whose resolved-path fallback parent directory is unresolvable\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset path: $valid_asset (expected a regular file)" <<<"$unresolvable_parent_output"; then
+  printf 'expected validator to report the unresolvable resolved-path fallback parent directory, got: %s\n' "$unresolvable_parent_output" >&2
+  exit 1
+fi
+
+# The second, unrelated invalid asset must still be reached and reported,
+# proving the validator kept processing arguments after the fallback failure
+# instead of a `set -e` abort silently dropping the rest of the argument list.
+if ! grep -Fq "invalid asset filename: $invalid_asset" <<<"$unresolvable_parent_output"; then
+  printf 'expected validator to keep checking later asset paths after the unresolvable fallback parent directory, got: %s\n' "$unresolvable_parent_output" >&2
+  exit 1
+fi
+
 gnu_stat_bin="$(create_mock_stat_bin gnu)"
 gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=1 MOCK_STAT_BSD_STATUS=0 MOCK_STAT_BSD_OUTPUT=255 PATH="$gnu_stat_bin:$PATH" "$validator" "$valid_asset")"
 if [ "$gnu_stat_output" != 'asset filename conventions passed (1 file checked)' ]; then
