@@ -787,6 +787,7 @@ fi
 # group key and cancel-in-progress flag so a future edit cannot silently
 # drop it.
 workflow_file="$repo_root/.github/workflows/asset-conventions.yml"
+# shellcheck disable=SC2016 # GitHub expression must remain a literal workflow contract.
 if ! grep -Fq 'group: ${{ github.workflow }}-${{ github.ref }}' "$workflow_file"; then
   printf "expected asset-conventions workflow to define the concurrency group, got:\n%s\n" "$(cat "$workflow_file")" >&2
   exit 1
