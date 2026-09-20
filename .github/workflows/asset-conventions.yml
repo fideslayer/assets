@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - name: Lint asset validation scripts
+        run: shellcheck scripts/validate-asset-conventions.sh scripts/test-validate-asset-conventions.sh
       - name: Validate tracked asset filenames
         run: bash scripts/validate-asset-conventions.sh
       - name: Test asset filename validation
