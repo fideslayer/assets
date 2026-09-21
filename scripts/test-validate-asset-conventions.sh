@@ -117,6 +117,12 @@ if ! grep -Fqx 'Usage: validate-asset-conventions.sh [--] [ASSET_PATH...]' <<<"$
   exit 1
 fi
 
+short_help_output="$("$validator" -h)"
+if [ "$short_help_output" != "$help_output" ]; then
+  printf 'expected validator short help to match long help, got: %s\n' "$short_help_output" >&2
+  exit 1
+fi
+
 # Help is available before default-mode Git discovery, so it remains usable
 # from outside a repository when contributors need to inspect the CLI contract.
 outside_repo_help_output="$(cd "$temp_dir" && "$validator" --help)"
