@@ -879,3 +879,13 @@ if ! grep -Fq 'cancel-in-progress: true' "$workflow_file"; then
   printf "expected asset-conventions workflow to cancel in-progress runs, got:\n%s\n" "$(cat "$workflow_file")" >&2
   exit 1
 fi
+
+# The icons/ directory's README entry calls out favicon exports, which are
+# commonly distributed as .ico files. .gitattributes must mark them binary
+# like the other raster formats so Git never attempts LF normalization on
+# their bytes.
+gitattributes_file="$repo_root/.gitattributes"
+if ! grep -Fqx '*.ico binary' "$gitattributes_file"; then
+  printf "expected .gitattributes to mark .ico files binary, got:\n%s\n" "$(cat "$gitattributes_file")" >&2
+  exit 1
+fi
