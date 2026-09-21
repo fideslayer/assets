@@ -846,6 +846,12 @@ fi
 # validation commands, and concurrency cancellation. Guard the exact workflow
 # contract so a future edit cannot silently drop any of those protections.
 workflow_file="$repo_root/.github/workflows/asset-conventions.yml"
+if ! grep -Fqx '  contents: read' "$workflow_file"; then
+  printf "expected asset-conventions workflow to retain read-only contents permission, got:\n%s\n" \
+    "$(cat "$workflow_file")" >&2
+  exit 1
+fi
+
 for expected_step in \
   'uses: actions/checkout@v7' \
   'run: bash scripts/validate-asset-conventions.sh' \
