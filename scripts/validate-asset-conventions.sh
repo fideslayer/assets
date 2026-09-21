@@ -33,9 +33,21 @@ else
   fi
 
   cd "$repository_root"
+
+  # `< <(git ls-files ...)` would discard git's exit status: the loop reads
+  # until the process substitution's pipe closes regardless of whether the
+  # command inside it failed, so a broken index or other git failure would
+  # silently look like zero tracked assets instead of an error. Route through
+  # a temp file so the exit status can be checked directly.
+  tracked_asset_list_file="$(mktemp)"
+  trap 'rm -f "$tracked_asset_list_file"' EXIT
+  if ! git ls-files -z -- brand icons illustrations logos social exports > "$tracked_asset_list_file"; then
+    printf 'failed to list tracked assets via git ls-files\n' >&2
+    exit 1
+  fi
   while IFS= read -r -d '' asset_path; do
     asset_paths+=("$asset_path")
-  done < <(git ls-files -z -- brand icons illustrations logos social exports)
+  done < "$tracked_asset_list_file"
 fi
 
 has_symlinked_parent_directory() {
