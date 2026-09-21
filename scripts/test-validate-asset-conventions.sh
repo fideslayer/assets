@@ -625,6 +625,24 @@ if ! grep -Fq 'must run from a Git repository when no asset paths are provided' 
   exit 1
 fi
 
+# A corrupted index makes `git ls-files` itself fail. The default discovery
+# mode must surface that failure loudly instead of treating the empty output
+# from the failed command as "zero tracked assets" and reporting success.
+corrupt_index_repo="$temp_dir/corrupt-index-repository"
+mkdir "$corrupt_index_repo"
+git -C "$corrupt_index_repo" init --quiet
+printf 'not a git index\n' > "$corrupt_index_repo/.git/index"
+corrupt_index_output="$(cd "$corrupt_index_repo" && "$validator" 2>&1)" || corrupt_index_status=$?
+if [ "${corrupt_index_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a git ls-files failure instead of reporting zero tracked assets\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'failed to list tracked assets via git ls-files' <<<"$corrupt_index_output"; then
+  printf 'expected validator to report the git ls-files failure, got: %s\n' "$corrupt_index_output" >&2
+  exit 1
+fi
+
 repository_checked_count=0
 while IFS= read -r -d '' repository_asset_path; do
   if [ "${repository_asset_path##*/}" != '.gitkeep' ]; then
