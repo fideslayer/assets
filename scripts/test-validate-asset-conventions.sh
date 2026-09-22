@@ -38,6 +38,7 @@ create_mock_stat_bin() {
 
 valid_asset="$temp_dir/fideslayer-mark.svg"
 second_valid_asset="$temp_dir/fideslayer-wordmark.svg"
+dimensioned_asset="$temp_dir/fideslayer-og-1200x630.png"
 placeholder_asset="$temp_dir/.gitkeep"
 invalid_asset="$temp_dir/FidesLayer Mark.svg"
 invalid_extension="$temp_dir/fideslayer-mark.SVG"
@@ -59,7 +60,7 @@ hardlinked_placeholder="$hardlinked_placeholder_directory/.gitkeep"
 dash_prefixed_asset="$temp_dir/-fideslayer.svg"
 consecutive_dash_asset="$temp_dir/fideslayer--mark.svg"
 trailing_dash_asset="$temp_dir/fideslayer-.svg"
-touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
+touch "$valid_asset" "$second_valid_asset" "$dimensioned_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
 touch "$consecutive_dash_asset"
 touch "$trailing_dash_asset"
 touch "$newline_filename_asset"
@@ -198,6 +199,12 @@ fi
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
+  exit 1
+fi
+
+dimensioned_output="$("$validator" "$dimensioned_asset")"
+if [ "$dimensioned_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to accept a fixed-dimension raster export filename, got: %s\n' "$dimensioned_output" >&2
   exit 1
 fi
 
