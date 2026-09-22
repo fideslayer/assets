@@ -58,8 +58,10 @@ hardlinked_placeholder_directory="$temp_dir/placeholder-hardlink"
 hardlinked_placeholder="$hardlinked_placeholder_directory/.gitkeep"
 dash_prefixed_asset="$temp_dir/-fideslayer.svg"
 consecutive_dash_asset="$temp_dir/fideslayer--mark.svg"
+trailing_dash_asset="$temp_dir/fideslayer-.svg"
 touch "$valid_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
 touch "$consecutive_dash_asset"
+touch "$trailing_dash_asset"
 touch "$newline_filename_asset"
 touch "$carriage_return_filename_asset"
 touch "$unicode_filename_asset"
@@ -594,14 +596,14 @@ ln "$hardlink_target" "$hardlinked_asset"
 mkdir "$hardlinked_placeholder_directory"
 ln "$hardlink_target" "$hardlinked_placeholder"
 
-invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$consecutive_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder" 2>&1)" || invalid_status=$?
+invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$consecutive_dash_asset" "$trailing_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder" 2>&1)" || invalid_status=$?
 if [ "${invalid_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject invalid asset paths\n' >&2
   exit 1
 fi
 
-invalid_paths=("$invalid_asset" "$invalid_extension" "$consecutive_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder")
-invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path")
+invalid_paths=("$invalid_asset" "$invalid_extension" "$consecutive_dash_asset" "$trailing_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder")
+invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path")
 for index in "${!invalid_paths[@]}"; do
   invalid_path="${invalid_paths[$index]}"
   invalid_message="${invalid_messages[$index]}"
