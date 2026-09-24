@@ -46,6 +46,7 @@ newline_filename_asset="$temp_dir/fideslayer
 mark.svg"
 carriage_return_filename_asset="${temp_dir}/fideslayer"$'\r'"mark.svg"
 form_feed_filename_asset="${temp_dir}/fideslayer"$'\f'"mark.svg"
+backspace_filename_asset="${temp_dir}/fideslayer"$'\b'"mark.svg"
 unicode_filename_asset="$temp_dir/fideslayer-é.svg"
 directory_asset="$temp_dir/fideslayer-directory.svg"
 missing_asset="$temp_dir/fideslayer-missing.svg"
@@ -67,6 +68,7 @@ touch "$trailing_dash_asset"
 touch "$newline_filename_asset"
 touch "$carriage_return_filename_asset"
 touch "$form_feed_filename_asset"
+touch "$backspace_filename_asset"
 touch "$unicode_filename_asset"
 touch "$dash_prefixed_asset"
 mkdir "$directory_asset"
@@ -246,6 +248,17 @@ fi
 
 if ! grep -Fq "invalid asset filename: $form_feed_filename_asset" <<<"$form_feed_filename_output"; then
   printf 'expected validator to preserve form-feed-containing explicit filename diagnostics, got: %s\n' "$form_feed_filename_output" >&2
+  exit 1
+fi
+
+backspace_filename_output="$("$validator" "$backspace_filename_asset" 2>&1)" || backspace_filename_status=$?
+if [ "${backspace_filename_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an explicitly supplied asset filename containing a backspace\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $backspace_filename_asset" <<<"$backspace_filename_output"; then
+  printf 'expected validator to preserve backspace-containing explicit filename diagnostics, got: %s\n' "$backspace_filename_output" >&2
   exit 1
 fi
 
