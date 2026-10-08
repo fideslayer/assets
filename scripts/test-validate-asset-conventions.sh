@@ -730,6 +730,21 @@ if [ "$default_output" != "asset filename conventions passed (6 files checked)" 
   exit 1
 fi
 
+# A tracked asset remains in the index after an unstaged deletion. Default
+# discovery must report the missing file instead of silently skipping it.
+rm "$default_repo/logos/fideslayer-logos.svg"
+default_deleted_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_deleted_status=$?
+if [ "${default_deleted_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a tracked asset deleted from the working tree\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset path: logos/fideslayer-logos.svg (expected a regular file)' <<<"$default_deleted_output"; then
+  printf 'expected validator to report the missing tracked asset, got: %s\n' "$default_deleted_output" >&2
+  exit 1
+fi
+touch "$default_repo/logos/fideslayer-logos.svg"
+
 ln -s fideslayer-logos.svg "$default_repo/logos/fideslayer-symlinked.svg"
 git -C "$default_repo" add "logos/fideslayer-symlinked.svg"
 default_symlink_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_symlink_status=$?
