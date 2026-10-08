@@ -432,6 +432,17 @@ if [ "$no_inode_distinct_output" != 'asset filename conventions passed (2 files 
   exit 1
 fi
 
+# Identical filenames in different directories are distinct assets. The
+# fallback key must retain the directory rather than deduplicate by basename.
+no_inode_other_directory="$temp_dir/no-inode-other-directory"
+mkdir "$no_inode_other_directory"
+touch "$no_inode_other_directory/fideslayer-mark.svg"
+no_inode_same_basename_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$no_inode_other_directory/fideslayer-mark.svg")"
+if [ "$no_inode_same_basename_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected resolved-path fallback to distinguish identical filenames in different directories, got: %s\n' "$no_inode_same_basename_output" >&2
+  exit 1
+fi
+
 # The resolved-path fallback above canonicalizes the asset's parent directory
 # with `cd -P`. If that directory becomes unresolvable at that exact point
 # (for example a concurrent removal), the validator must report the asset as
