@@ -730,6 +730,17 @@ if [ "$default_output" != "asset filename conventions passed (6 files checked)" 
   exit 1
 fi
 
+# Default discovery must not expand to unrelated tracked files or directories
+# that merely share a managed directory's prefix.
+mkdir "$default_repo/logos-archive"
+touch "$default_repo/Invalid Root.svg" "$default_repo/logos-archive/Invalid Archive.svg"
+git -C "$default_repo" add -- "Invalid Root.svg" "logos-archive/Invalid Archive.svg"
+unmanaged_output="$(cd "$default_repo" && "$validator")"
+if [ "$unmanaged_output" != "asset filename conventions passed (6 files checked)" ]; then
+  printf "expected validator to ignore tracked files outside managed directories, got: %s\n" "$unmanaged_output" >&2
+  exit 1
+fi
+
 ln -s fideslayer-logos.svg "$default_repo/logos/fideslayer-symlinked.svg"
 git -C "$default_repo" add "logos/fideslayer-symlinked.svg"
 default_symlink_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_symlink_status=$?
