@@ -364,6 +364,13 @@ if [ "$equivalent_duplicate_output" != 'asset filename conventions passed (1 fil
   exit 1
 fi
 
+# Keep every seen identity, not just the most recently checked asset.
+non_adjacent_duplicate_output="$("$validator" "$valid_asset" "$second_valid_asset" "$valid_asset")"
+if [ "$non_adjacent_duplicate_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected validator to deduplicate non-adjacent repeated asset paths, got: %s\n' "$non_adjacent_duplicate_output" >&2
+  exit 1
+fi
+
 mkdir "$temp_dir/nested"
 parent_directory_duplicate_output="$("$validator" "$valid_asset" "$temp_dir/nested/../fideslayer-mark.svg")"
 if [ "$parent_directory_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
