@@ -3,6 +3,12 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 validator="$repo_root/scripts/validate-asset-conventions.sh"
+# Git hooks can export repository-local variables. Do not let those redirect
+# fixture operations into the caller's index, worktree, or object directory.
+while IFS= read -r git_variable; do
+  unset "$git_variable"
+done < <(git rev-parse --local-env-vars)
+
 temp_dir="$(mktemp -d)"
 tmp_compatible_directory=''
 trap 'rm -rf "$temp_dir" "$tmp_compatible_directory"' EXIT
