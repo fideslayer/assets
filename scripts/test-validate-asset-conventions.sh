@@ -339,6 +339,18 @@ if ! grep -Fq 'expected at least one asset path after --' <<<"$delimiter_only_ou
   exit 1
 fi
 
+# An empty expanded argument is still an explicit path, not default discovery.
+empty_path_output="$("$validator" '' 2>&1)" || empty_path_status=$?
+if [ "${empty_path_status:-0}" -ne 1 ]; then
+  printf 'expected validator to reject an empty explicit path with status 1\n' >&2
+  exit 1
+fi
+
+if [ "$empty_path_output" != 'invalid asset path:  (expected a regular file)' ]; then
+  printf 'expected validator to report the empty explicit path, got: %s\n' "$empty_path_output" >&2
+  exit 1
+fi
+
 placeholder_only_output="$("$validator" "$placeholder_asset")"
 if [ "$placeholder_only_output" != 'asset filename conventions passed (0 files checked)' ]; then
   printf 'expected validator to report zero checked files for only .gitkeep placeholders, got: %s\n' "$placeholder_only_output" >&2
