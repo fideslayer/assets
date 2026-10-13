@@ -273,6 +273,20 @@ if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_fil
   exit 1
 fi
 
+# A named pipe exists but is not a regular asset file. An existence-only
+# path check would let its valid filename pass the remaining validation.
+fifo_asset="$temp_dir/fideslayer-pipe.svg"
+mkfifo "$fifo_asset"
+fifo_output="$("$validator" "$fifo_asset" 2>&1)" || fifo_status=$?
+if [ "${fifo_status:-0}" -ne 1 ]; then
+  printf 'expected validator to reject a named pipe with exit status 1\n' >&2
+  exit 1
+fi
+if [ "$fifo_output" != "invalid asset path: $fifo_asset (expected a regular file)" ]; then
+  printf 'expected validator to report a named pipe as non-regular, got: %s\n' "$fifo_output" >&2
+  exit 1
+fi
+
 linked_parent_output="$("$validator" "$linked_parent_asset" 2>&1)" || linked_parent_status=$?
 if [ "${linked_parent_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an asset path through a symlinked directory\n' >&2
