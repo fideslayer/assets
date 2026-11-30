@@ -200,6 +200,18 @@ if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with an exte
   exit 1
 fi
 
+# Keep failure diagnostics on stderr, with no success output on stdout.
+diagnostic_status=0
+"$validator" "$invalid_asset" > "$temp_dir/diagnostic.stdout" 2> "$temp_dir/diagnostic.stderr" || diagnostic_status=$?
+if [ "$diagnostic_status" -ne 1 ] || [ -s "$temp_dir/diagnostic.stdout" ]; then
+  printf 'expected invalid filename validation to exit 1 with empty stdout\n' >&2
+  exit 1
+fi
+if [ "$(< "$temp_dir/diagnostic.stderr")" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected the complete invalid filename diagnostic on stderr\n' >&2
+  exit 1
+fi
+
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
