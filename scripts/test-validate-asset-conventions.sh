@@ -224,6 +224,15 @@ if [ "$dimensioned_output" != 'asset filename conventions passed (1 file checked
   exit 1
 fi
 
+space_parent_directory="$temp_dir/Brand Assets"
+mkdir "$space_parent_directory"
+touch "$space_parent_directory/fideslayer-mark.svg"
+space_parent_output="$("$validator" "$space_parent_directory/fideslayer-mark.svg")"
+if [ "$space_parent_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to accept a valid filename in a parent directory containing spaces, got: %s\n' "$space_parent_output" >&2
+  exit 1
+fi
+
 delimited_valid_output="$("$validator" -- "$valid_asset")"
 if [ "$delimited_valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to accept a valid explicit asset path after the delimiter, got: %s\n' "$delimited_valid_output" >&2
