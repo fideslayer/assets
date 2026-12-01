@@ -972,9 +972,13 @@ fi
 # The icons/ directory's README entry calls out favicon exports, which are
 # commonly distributed as .ico files. .gitattributes must mark them binary
 # like the other raster formats so Git never attempts LF normalization on
-# their bytes.
-gitattributes_file="$repo_root/.gitattributes"
-if ! grep -Fqx '*.ico binary' "$gitattributes_file"; then
-  printf "expected .gitattributes to mark .ico files binary, got:\n%s\n" "$(cat "$gitattributes_file")" >&2
+# their bytes. Inspect effective attributes so a later rule overriding the
+# binary macro cannot silently re-enable text normalization or text merging.
+favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico)"
+expected_favicon_attributes='icons/favicon.ico: diff: unset
+icons/favicon.ico: merge: unset
+icons/favicon.ico: text: unset'
+if [ "$favicon_attributes" != "$expected_favicon_attributes" ]; then
+  printf "expected effective .ico attributes to disable diff, merge, and text, got:\n%s\n" "$favicon_attributes" >&2
   exit 1
 fi
