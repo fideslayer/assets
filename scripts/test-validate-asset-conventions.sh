@@ -3,9 +3,34 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 validator="$repo_root/scripts/validate-asset-conventions.sh"
+# Git hooks can export repository-local variables. Do not let those redirect
+# fixture operations into the caller's index, worktree, or object directory.
+while IFS= read -r git_variable; do
+  unset "$git_variable"
+done < <(git rev-parse --local-env-vars)
+# Child run of the isolation self-check below: probe the inherited index, then stop.
+if [ -n "${ASSET_TEST_GIT_PROBE_REPO:-}" ]; then
+  git -C "$ASSET_TEST_GIT_PROBE_REPO" read-tree --empty
+  exit 0
+fi
+
 temp_dir="$(mktemp -d)"
 tmp_compatible_directory=''
 trap 'rm -rf "$temp_dir" "$tmp_compatible_directory"' EXIT
+
+# Run this script as a child with a sentinel index. Shortcut-free: no extra helpers.
+git_isolation_probe_repo="$temp_dir/git-isolation-probe"
+git init --quiet "$git_isolation_probe_repo"
+git_isolation_sentinel="$temp_dir/git-isolation-sentinel-index"
+printf '%s\n' 'sentinel' > "$git_isolation_sentinel"
+if ! GIT_INDEX_FILE="$git_isolation_sentinel" ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}"; then
+  printf 'expected git isolation self-check child run to succeed\n' >&2
+  exit 1
+fi
+if [ "$(cat "$git_isolation_sentinel")" != 'sentinel' ]; then
+  printf 'expected inherited GIT_INDEX_FILE to stay out of fixture git state, but the sentinel index changed\n' >&2
+  exit 1
+fi
 
 create_mock_stat_bin() {
   local mock_stat_bin="$temp_dir/mock-stat-bin-$1"
@@ -197,6 +222,18 @@ fi
 
 if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with an extension)' <<<"$short_help_with_trailing_path_output"; then
   printf 'expected validator to process -h itself as a literal explicit path when not the sole argument, got: %s\n' "$short_help_with_trailing_path_output" >&2
+  exit 1
+fi
+
+# Keep failure diagnostics on stderr, with no success output on stdout.
+diagnostic_status=0
+"$validator" "$invalid_asset" > "$temp_dir/diagnostic.stdout" 2> "$temp_dir/diagnostic.stderr" || diagnostic_status=$?
+if [ "$diagnostic_status" -ne 1 ] || [ -s "$temp_dir/diagnostic.stdout" ]; then
+  printf 'expected invalid filename validation to exit 1 with empty stdout\n' >&2
+  exit 1
+fi
+if [ "$(< "$temp_dir/diagnostic.stderr")" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected the complete invalid filename diagnostic on stderr\n' >&2
   exit 1
 fi
 
@@ -905,7 +942,7 @@ if ! grep -Fqx '  contents: read' "$workflow_file"; then
 fi
 
 for expected_step in \
-  'uses: actions/checkout@v7' \
+  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7' \
   'run: bash scripts/validate-asset-conventions.sh' \
   'run: bash scripts/test-validate-asset-conventions.sh'; do
   if ! grep -Fq "$expected_step" "$workflow_file"; then
