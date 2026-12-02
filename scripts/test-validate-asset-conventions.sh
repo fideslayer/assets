@@ -404,6 +404,17 @@ if [ "$duplicate_output" != 'asset filename conventions passed (1 file checked)'
   exit 1
 fi
 
+invalid_duplicate_output="$("$validator" "$invalid_asset" "$invalid_asset" 2>&1)" || invalid_duplicate_status=$?
+if [ "${invalid_duplicate_status:-0}" -ne 1 ]; then
+  printf 'expected validator to retain failure for a repeated invalid asset path\n' >&2
+  exit 1
+fi
+
+if [ "$invalid_duplicate_output" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected exactly one complete diagnostic for a repeated invalid asset path, got: %s\n' "$invalid_duplicate_output" >&2
+  exit 1
+fi
+
 equivalent_duplicate_output="$("$validator" "$valid_asset" "$temp_dir/./fideslayer-mark.svg")"
 if [ "$equivalent_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to deduplicate equivalent explicit asset paths, got: %s\n' "$equivalent_duplicate_output" >&2
