@@ -3,9 +3,34 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 validator="$repo_root/scripts/validate-asset-conventions.sh"
+# Git hooks can export repository-local variables. Do not let those redirect
+# fixture operations into the caller's index, worktree, or object directory.
+while IFS= read -r git_variable; do
+  unset "$git_variable"
+done < <(git rev-parse --local-env-vars)
+# Child run of the isolation self-check below: probe the inherited index, then stop.
+if [ -n "${ASSET_TEST_GIT_PROBE_REPO:-}" ]; then
+  git -C "$ASSET_TEST_GIT_PROBE_REPO" read-tree --empty
+  exit 0
+fi
+
 temp_dir="$(mktemp -d)"
 tmp_compatible_directory=''
 trap 'rm -rf "$temp_dir" "$tmp_compatible_directory"' EXIT
+
+# Run this script as a child with a sentinel index. Shortcut-free: no extra helpers.
+git_isolation_probe_repo="$temp_dir/git-isolation-probe"
+git init --quiet "$git_isolation_probe_repo"
+git_isolation_sentinel="$temp_dir/git-isolation-sentinel-index"
+printf '%s\n' 'sentinel' > "$git_isolation_sentinel"
+if ! GIT_INDEX_FILE="$git_isolation_sentinel" ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}"; then
+  printf 'expected git isolation self-check child run to succeed\n' >&2
+  exit 1
+fi
+if [ "$(cat "$git_isolation_sentinel")" != 'sentinel' ]; then
+  printf 'expected inherited GIT_INDEX_FILE to stay out of fixture git state, but the sentinel index changed\n' >&2
+  exit 1
+fi
 
 create_mock_stat_bin() {
   local mock_stat_bin="$temp_dir/mock-stat-bin-$1"
@@ -200,6 +225,18 @@ if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with an exte
   exit 1
 fi
 
+# Keep failure diagnostics on stderr, with no success output on stdout.
+diagnostic_status=0
+"$validator" "$invalid_asset" > "$temp_dir/diagnostic.stdout" 2> "$temp_dir/diagnostic.stderr" || diagnostic_status=$?
+if [ "$diagnostic_status" -ne 1 ] || [ -s "$temp_dir/diagnostic.stdout" ]; then
+  printf 'expected invalid filename validation to exit 1 with empty stdout\n' >&2
+  exit 1
+fi
+if [ "$(< "$temp_dir/diagnostic.stderr")" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected the complete invalid filename diagnostic on stderr\n' >&2
+  exit 1
+fi
+
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
@@ -209,6 +246,15 @@ fi
 dimensioned_output="$("$validator" "$dimensioned_asset")"
 if [ "$dimensioned_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to accept a fixed-dimension raster export filename, got: %s\n' "$dimensioned_output" >&2
+  exit 1
+fi
+
+space_parent_directory="$temp_dir/Brand Assets"
+mkdir "$space_parent_directory"
+touch "$space_parent_directory/fideslayer-mark.svg"
+space_parent_output="$("$validator" "$space_parent_directory/fideslayer-mark.svg")"
+if [ "$space_parent_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to accept a valid filename in a parent directory containing spaces, got: %s\n' "$space_parent_output" >&2
   exit 1
 fi
 
@@ -270,6 +316,20 @@ fi
 
 if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_filename_output"; then
   printf 'expected validator to preserve Unicode filename diagnostics, got: %s\n' "$unicode_filename_output" >&2
+  exit 1
+fi
+
+# A named pipe exists but is not a regular asset file. An existence-only
+# path check would let its valid filename pass the remaining validation.
+fifo_asset="$temp_dir/fideslayer-pipe.svg"
+mkfifo "$fifo_asset"
+fifo_output="$("$validator" "$fifo_asset" 2>&1)" || fifo_status=$?
+if [ "${fifo_status:-0}" -ne 1 ]; then
+  printf 'expected validator to reject a named pipe with exit status 1\n' >&2
+  exit 1
+fi
+if [ "$fifo_output" != "invalid asset path: $fifo_asset (expected a regular file)" ]; then
+  printf 'expected validator to report a named pipe as non-regular, got: %s\n' "$fifo_output" >&2
   exit 1
 fi
 
@@ -355,6 +415,17 @@ fi
 duplicate_output="$("$validator" "$valid_asset" "$valid_asset")"
 if [ "$duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to deduplicate a repeated explicit asset path, got: %s\n' "$duplicate_output" >&2
+  exit 1
+fi
+
+invalid_duplicate_output="$("$validator" "$invalid_asset" "$invalid_asset" 2>&1)" || invalid_duplicate_status=$?
+if [ "${invalid_duplicate_status:-0}" -ne 1 ]; then
+  printf 'expected validator to retain failure for a repeated invalid asset path\n' >&2
+  exit 1
+fi
+
+if [ "$invalid_duplicate_output" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected exactly one complete diagnostic for a repeated invalid asset path, got: %s\n' "$invalid_duplicate_output" >&2
   exit 1
 fi
 
@@ -745,6 +816,21 @@ if [ "$default_output" != "asset filename conventions passed (6 files checked)" 
   exit 1
 fi
 
+# A tracked asset remains in the index after an unstaged deletion. Default
+# discovery must report the missing file instead of silently skipping it.
+rm "$default_repo/logos/fideslayer-logos.svg"
+default_deleted_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_deleted_status=$?
+if [ "${default_deleted_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a tracked asset deleted from the working tree\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset path: logos/fideslayer-logos.svg (expected a regular file)' <<<"$default_deleted_output"; then
+  printf 'expected validator to report the missing tracked asset, got: %s\n' "$default_deleted_output" >&2
+  exit 1
+fi
+touch "$default_repo/logos/fideslayer-logos.svg"
+
 ln -s fideslayer-logos.svg "$default_repo/logos/fideslayer-symlinked.svg"
 git -C "$default_repo" add "logos/fideslayer-symlinked.svg"
 default_symlink_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_symlink_status=$?
@@ -911,7 +997,7 @@ if ! grep -Fqx '  contents: read' "$workflow_file"; then
 fi
 
 for expected_step in \
-  'uses: actions/checkout@v7' \
+  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7' \
   'run: bash scripts/validate-asset-conventions.sh' \
   'run: bash scripts/test-validate-asset-conventions.sh'; do
   if ! grep -Fq "$expected_step" "$workflow_file"; then
@@ -941,9 +1027,13 @@ fi
 # The icons/ directory's README entry calls out favicon exports, which are
 # commonly distributed as .ico files. .gitattributes must mark them binary
 # like the other raster formats so Git never attempts LF normalization on
-# their bytes.
-gitattributes_file="$repo_root/.gitattributes"
-if ! grep -Fqx '*.ico binary' "$gitattributes_file"; then
-  printf "expected .gitattributes to mark .ico files binary, got:\n%s\n" "$(cat "$gitattributes_file")" >&2
+# their bytes. Inspect effective attributes so a later rule overriding the
+# binary macro cannot silently re-enable text normalization or text merging.
+favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico)"
+expected_favicon_attributes='icons/favicon.ico: diff: unset
+icons/favicon.ico: merge: unset
+icons/favicon.ico: text: unset'
+if [ "$favicon_attributes" != "$expected_favicon_attributes" ]; then
+  printf "expected effective .ico attributes to disable diff, merge, and text, got:\n%s\n" "$favicon_attributes" >&2
   exit 1
 fi
