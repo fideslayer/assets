@@ -14,7 +14,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
 ## Asset conventions
 
 - Keep editable/source files alongside their exported formats where practical.
-- Use lowercase kebab-case filenames.
+- Use lowercase kebab-case filenames with a lowercase extension.
 - Include dimensions in filenames when an asset has a fixed output size, for example `fideslayer-og-1200x630.png`.
 - Prefer SVG for logos and icons; use PNG or WebP for raster artwork and social exports.
 - Do not commit secrets, customer data, or assets that are not cleared for FidesLayer use.
@@ -23,4 +23,5 @@ Canonical source for FidesLayer brand and product assets used across the web app
 
 1. Add the source asset and any required exports in the appropriate directory.
 2. Update this README or `brand/` documentation when introducing a new canonical variant.
-3. Check filenames, dimensions, transparency, and light/dark-background legibility before opening a PR.
+3. Manually check dimensions, transparency, and light/dark-background legibility before opening a PR.
+4. From the repository root, run `bash scripts/validate-asset-conventions.sh` and `bash scripts/test-validate-asset-conventions.sh` before opening a PR. The validator enforces lowercase kebab-case filenames and rejects non-regular, symlinked, hard-linked, and asset paths whose parent or ancestor directory is symlinked. On macOS, it permits the system-owned `/var` and `/tmp` compatibility symlinks so valid paths beneath those aliases are accepted. It checks path and filename conventions only; it does not inspect asset contents, dimensions, transparency, or legibility, so perform step 3 separately. With no arguments it validates tracked assets in the managed directories (`brand`, `icons`, `illustrations`, `logos`, `social`, `exports`); you may instead pass one or more explicit asset paths to validate, and should put `--` before any explicit path that begins with a hyphen.
