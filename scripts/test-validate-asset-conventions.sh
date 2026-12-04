@@ -319,6 +319,20 @@ if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_fil
   exit 1
 fi
 
+# A named pipe exists but is not a regular asset file. An existence-only
+# path check would let its valid filename pass the remaining validation.
+fifo_asset="$temp_dir/fideslayer-pipe.svg"
+mkfifo "$fifo_asset"
+fifo_output="$("$validator" "$fifo_asset" 2>&1)" || fifo_status=$?
+if [ "${fifo_status:-0}" -ne 1 ]; then
+  printf 'expected validator to reject a named pipe with exit status 1\n' >&2
+  exit 1
+fi
+if [ "$fifo_output" != "invalid asset path: $fifo_asset (expected a regular file)" ]; then
+  printf 'expected validator to report a named pipe as non-regular, got: %s\n' "$fifo_output" >&2
+  exit 1
+fi
+
 linked_parent_output="$("$validator" "$linked_parent_asset" 2>&1)" || linked_parent_status=$?
 if [ "${linked_parent_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an asset path through a symlinked directory\n' >&2
@@ -786,6 +800,21 @@ if [ "$default_output" != "asset filename conventions passed (6 files checked)" 
   printf "expected validator to discover tracked assets in every managed directory, got: %s\n" "$default_output" >&2
   exit 1
 fi
+
+# A tracked asset remains in the index after an unstaged deletion. Default
+# discovery must report the missing file instead of silently skipping it.
+rm "$default_repo/logos/fideslayer-logos.svg"
+default_deleted_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_deleted_status=$?
+if [ "${default_deleted_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a tracked asset deleted from the working tree\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset path: logos/fideslayer-logos.svg (expected a regular file)' <<<"$default_deleted_output"; then
+  printf 'expected validator to report the missing tracked asset, got: %s\n' "$default_deleted_output" >&2
+  exit 1
+fi
+touch "$default_repo/logos/fideslayer-logos.svg"
 
 ln -s fideslayer-logos.svg "$default_repo/logos/fideslayer-symlinked.svg"
 git -C "$default_repo" add "logos/fideslayer-symlinked.svg"
