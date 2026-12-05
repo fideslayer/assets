@@ -782,6 +782,21 @@ if [ "$subdirectory_output" != "$expected_subdirectory_output" ]; then
   exit 1
 fi
 
+# A repository containing tracked placeholders is not the same as an empty
+# index: discovery must visit each .gitkeep without counting it as an asset.
+placeholder_repo="$temp_dir/placeholder-repository"
+mkdir -p "$placeholder_repo"/{brand,icons,illustrations,logos,social,exports}
+git -C "$placeholder_repo" init --quiet
+for directory in brand icons illustrations logos social exports; do
+  touch "$placeholder_repo/$directory/.gitkeep"
+done
+git -C "$placeholder_repo" add brand icons illustrations logos social exports
+placeholder_default_output="$(cd "$placeholder_repo" && "$validator")"
+if [ "$placeholder_default_output" != 'asset filename conventions passed (0 files checked)' ]; then
+  printf 'expected validator to exclude tracked placeholders from the asset count, got: %s\n' "$placeholder_default_output" >&2
+  exit 1
+fi
+
 default_repo="$temp_dir/default-repository"
 mkdir -p "$default_repo"/{brand,icons,illustrations,logos,social,exports}
 git -C "$default_repo" init --quiet
