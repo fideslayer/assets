@@ -21,7 +21,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
 
 ## Contribution checklist
 
-1. Add the source asset and any required exports in the appropriate directory.
+1. Add the source asset and any required exports in the appropriate directory. Stage new files with `git add -- <asset-path>` before running the no-argument validator in step 4: it skips untracked files. To check a new file without staging it, run `bash scripts/validate-asset-conventions.sh -- <asset-path>` instead.
 2. Update this README or `brand/` documentation when introducing a new canonical variant.
 3. Manually check dimensions, transparency, and light/dark-background legibility before opening a PR.
 4. From the repository root, run `bash scripts/validate-asset-conventions.sh` and `bash scripts/test-validate-asset-conventions.sh` before opening a PR. The validator enforces lowercase kebab-case filenames and rejects non-regular, symlinked, hard-linked, and asset paths whose parent or ancestor directory is symlinked. On macOS, it permits the system-owned `/var` and `/tmp` compatibility symlinks so valid paths beneath those aliases are accepted. It checks path and filename conventions only; it does not inspect asset contents, dimensions, transparency, or legibility, so perform step 3 separately. With no arguments it validates tracked assets in the managed directories (`brand`, `icons`, `illustrations`, `logos`, `social`, `exports`); you may instead pass one or more explicit asset paths to validate, and should put `--` before any explicit path that begins with a hyphen.
