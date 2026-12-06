@@ -1020,8 +1020,8 @@ for expected_step in \
   fi
 done
 
-if ! grep -Fqx '    timeout-minutes: 5' "$workflow_file"; then
-  printf "expected asset-conventions workflow to keep the five-minute job timeout, got:\n%s\n" \
+if ! grep -Fqx '    timeout-minutes: 10' "$workflow_file"; then
+  printf "expected asset-conventions workflow to keep the ten-minute job timeout, got:\n%s\n" \
     "$(cat "$workflow_file")" >&2
   exit 1
 fi
