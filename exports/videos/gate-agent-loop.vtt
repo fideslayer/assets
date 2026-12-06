@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:03.000 --> 00:00:15.500
+The agent lists the Flows of the System.
+
+2
+00:00:16.000 --> 00:00:30.000
+It creates a run for the pull request head commit.
+
+3
+00:00:30.500 --> 00:00:37.000
+FidesLayer does not run the local agent. The agent does.
+
+4
+00:00:38.000 --> 00:00:54.000
+The agent runs its own tests, then submits the result.
+
+5
+00:00:55.000 --> 00:01:07.000
+The agent records its verdict as pass.
+
+6
+00:01:08.000 --> 00:01:21.733
+The gate reads the verdict for the head commit. It is approved.
