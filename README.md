@@ -9,7 +9,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
 - `icons/` — UI and app icons, including favicon exports
 - `illustrations/` — product and marketing illustrations
 - `social/` — Open Graph, social, and presentation exports
-- `exports/` — distribution-ready exports generated from source assets
+- `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions
 
 ## Asset conventions
 
