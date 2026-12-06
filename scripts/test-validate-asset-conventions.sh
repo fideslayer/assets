@@ -679,7 +679,7 @@ if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular fi
 fi
 
 unavailable_stat_bin="$(create_mock_stat_bin unavailable)"
-unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=3 MOCK_STAT_BSD_STATUS=7 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
+unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=3 MOCK_STAT_BSD_STATUS=7 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" 2>&1)" || unavailable_stat_status=$?
 if [ "${unavailable_stat_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject unavailable link-count metadata\n' >&2
   exit 1
@@ -687,6 +687,12 @@ fi
 
 if ! grep -Fq "unable to read link count: $valid_asset (stat -c exited 3, stat -f exited 7)" <<<"$unavailable_stat_output"; then
   printf 'expected validator to explain unavailable link-count metadata with both stat exit statuses, got: %s\n' "$unavailable_stat_output" >&2
+  exit 1
+fi
+
+# A metadata failure must not abort validation before later paths are checked.
+if ! grep -Fq "unable to read link count: $second_valid_asset (stat -c exited 3, stat -f exited 7)" <<<"$unavailable_stat_output"; then
+  printf 'expected validator to keep checking later asset paths after unavailable link-count metadata, got: %s\n' "$unavailable_stat_output" >&2
   exit 1
 fi
 
