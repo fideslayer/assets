@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">FidesLayer placeholder icon</title>
+  <desc id="desc">A layered geometric FidesLayer placeholder mark.</desc>
+  <defs>
+    <linearGradient id="fideslayer-gradient" x1="12" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C5CFC"/>
+      <stop offset="1" stop-color="#2DB8A3"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fideslayer-gradient)" d="M32 4 56 17.5v29L32 60 8 46.5v-29L32 4Z"/>
+  <path fill="#fff" d="m20 22 12-6.75L44 22v7.1l-12-6.75-12 6.75V22Zm0 11.5 12-6.75 12 6.75v7.1l-12-6.75-12 6.75v-7.1Zm0 11.5 12-6.75 12 6.75V52l-12-6.75L20 52v-7Z"/>
+</svg>

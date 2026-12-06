@@ -5,11 +5,11 @@ Canonical source for FidesLayer brand and product assets used across the web app
 ## Directory layout
 
 - `brand/` — brand guidelines, colors, typography, and usage references
-- `logos/` — primary, monochrome, reversed, and product-mark logos; currently includes `fideslayer-placeholder.svg` for integration scaffolding
+- `logos/` — primary, monochrome, reversed, and product-mark logos; includes `fideslayer-mark.svg` (the mark the docs website shows) and `fideslayer-placeholder.svg` for integration scaffolding
 - `icons/` — UI and app icons, including favicon exports
 - `illustrations/` — product and marketing illustrations
 - `social/` — Open Graph, social, and presentation exports
-- `exports/` — distribution-ready exports generated from source assets
+- `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions
 
 ## Asset conventions
 

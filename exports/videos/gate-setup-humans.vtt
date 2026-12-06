@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:03.500 --> 00:00:11.000
+Open the public FidesLayer App page on GitHub.
+
+2
+00:00:11.500 --> 00:00:19.000
+The App posts a check named validation on each commit.
+
+3
+00:00:19.500 --> 00:00:24.140
+Install it on one repository. Choose Only select repositories.
+
+4
+00:00:25.140 --> 00:00:33.640
+Get the numeric id of the repository. Then create a System.
+
+5
+00:00:34.640 --> 00:00:43.140
+Create a System for the repository.
+
+6
+00:00:43.640 --> 00:00:52.140
+A System links to exactly one GitHub repository.
+
+7
+00:00:52.640 --> 00:01:00.873
+Read the link back to confirm it is saved.
+
+8
+00:01:01.873 --> 00:01:07.873
+Read the App check on a real pull request.
+
+9
+00:01:08.373 --> 00:01:11.140
+The check is named validation, and it passed.
