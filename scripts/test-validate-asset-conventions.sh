@@ -3,9 +3,43 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 validator="$repo_root/scripts/validate-asset-conventions.sh"
+# Git hooks can export repository-local variables. Do not let those redirect
+# fixture operations into the caller's index, worktree, or object directory.
+while IFS= read -r git_variable; do
+  unset "$git_variable"
+done < <(git rev-parse --local-env-vars)
+# Child run of the isolation self-check below: probe the inherited index, then stop.
+# A bare ASSET_TEST_GIT_PROBE_REPO export must not skip the suite silently.
+if [ -n "${ASSET_TEST_GIT_PROBE_REPO:-}" ]; then
+  if [ "${ASSET_TEST_GIT_PROBE_CHILD:-}" != 1 ]; then
+    printf 'ASSET_TEST_GIT_PROBE_REPO is set without ASSET_TEST_GIT_PROBE_CHILD=1; unset it to run the suite\n' >&2
+    exit 1
+  fi
+  git -C "$ASSET_TEST_GIT_PROBE_REPO" read-tree --empty
+  exit 0
+fi
+
 temp_dir="$(mktemp -d)"
 tmp_compatible_directory=''
 trap 'rm -rf "$temp_dir" "$tmp_compatible_directory"' EXIT
+
+# Run this script as a child with a sentinel index. Shortcut-free: no extra helpers.
+git_isolation_probe_repo="$temp_dir/git-isolation-probe"
+git init --quiet "$git_isolation_probe_repo"
+git_isolation_sentinel="$temp_dir/git-isolation-sentinel-index"
+printf '%s\n' 'sentinel' > "$git_isolation_sentinel"
+if ! GIT_INDEX_FILE="$git_isolation_sentinel" ASSET_TEST_GIT_PROBE_CHILD=1 ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}"; then
+  printf 'expected git isolation self-check child run to succeed\n' >&2
+  exit 1
+fi
+if ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}" >/dev/null 2>&1; then
+  printf 'expected a bare ASSET_TEST_GIT_PROBE_REPO to fail instead of skipping the suite\n' >&2
+  exit 1
+fi
+if [ "$(cat "$git_isolation_sentinel")" != 'sentinel' ]; then
+  printf 'expected inherited GIT_INDEX_FILE to stay out of fixture git state, but the sentinel index changed\n' >&2
+  exit 1
+fi
 
 create_mock_stat_bin() {
   local mock_stat_bin="$temp_dir/mock-stat-bin-$1"
@@ -210,6 +244,18 @@ if ! grep -Fq "invalid asset filename: $invalid_asset (use lowercase kebab-case 
   exit 1
 fi
 
+# Keep failure diagnostics on stderr, with no success output on stdout.
+diagnostic_status=0
+"$validator" "$invalid_asset" > "$temp_dir/diagnostic.stdout" 2> "$temp_dir/diagnostic.stderr" || diagnostic_status=$?
+if [ "$diagnostic_status" -ne 1 ] || [ -s "$temp_dir/diagnostic.stdout" ]; then
+  printf 'expected invalid filename validation to exit 1 with empty stdout\n' >&2
+  exit 1
+fi
+if [ "$(< "$temp_dir/diagnostic.stderr")" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected the complete invalid filename diagnostic on stderr\n' >&2
+  exit 1
+fi
+
 valid_output="$("$validator" "$valid_asset" "$placeholder_asset")"
 if [ "$valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to ignore .gitkeep placeholders, got: %s\n' "$valid_output" >&2
@@ -219,6 +265,15 @@ fi
 dimensioned_output="$("$validator" "$dimensioned_asset")"
 if [ "$dimensioned_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to accept a fixed-dimension raster export filename, got: %s\n' "$dimensioned_output" >&2
+  exit 1
+fi
+
+space_parent_directory="$temp_dir/Brand Assets"
+mkdir "$space_parent_directory"
+touch "$space_parent_directory/fideslayer-mark.svg"
+space_parent_output="$("$validator" "$space_parent_directory/fideslayer-mark.svg")"
+if [ "$space_parent_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to accept a valid filename in a parent directory containing spaces, got: %s\n' "$space_parent_output" >&2
   exit 1
 fi
 
@@ -234,7 +289,8 @@ if [ "${newline_filename_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $newline_filename_asset" <<<"$newline_filename_output"; then
+# Unlike grep's newline-separated patterns, this requires the entire filename.
+if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset"* ]]; then
   printf 'expected validator to preserve newline-containing filename diagnostics, got: %s\n' "$newline_filename_output" >&2
   exit 1
 fi
@@ -280,6 +336,20 @@ fi
 
 if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_filename_output"; then
   printf 'expected validator to preserve Unicode filename diagnostics, got: %s\n' "$unicode_filename_output" >&2
+  exit 1
+fi
+
+# A named pipe exists but is not a regular asset file. An existence-only
+# path check would let its valid filename pass the remaining validation.
+fifo_asset="$temp_dir/fideslayer-pipe.svg"
+mkfifo "$fifo_asset"
+fifo_output="$("$validator" "$fifo_asset" 2>&1)" || fifo_status=$?
+if [ "${fifo_status:-0}" -ne 1 ]; then
+  printf 'expected validator to reject a named pipe with exit status 1\n' >&2
+  exit 1
+fi
+if [ "$fifo_output" != "invalid asset path: $fifo_asset (expected a regular file)" ]; then
+  printf 'expected validator to report a named pipe as non-regular, got: %s\n' "$fifo_output" >&2
   exit 1
 fi
 
@@ -349,6 +419,18 @@ if ! grep -Fq 'expected at least one asset path after --' <<<"$delimiter_only_ou
   exit 1
 fi
 
+# An empty expanded argument is still an explicit path, not default discovery.
+empty_path_output="$("$validator" '' 2>&1)" || empty_path_status=$?
+if [ "${empty_path_status:-0}" -ne 1 ]; then
+  printf 'expected validator to reject an empty explicit path with status 1\n' >&2
+  exit 1
+fi
+
+if [ "$empty_path_output" != 'invalid asset path:  (expected a regular file)' ]; then
+  printf 'expected validator to report the empty explicit path, got: %s\n' "$empty_path_output" >&2
+  exit 1
+fi
+
 placeholder_only_output="$("$validator" "$placeholder_asset")"
 if [ "$placeholder_only_output" != 'asset filename conventions passed (0 files checked)' ]; then
   printf 'expected validator to report zero checked files for only .gitkeep placeholders, got: %s\n' "$placeholder_only_output" >&2
@@ -368,9 +450,27 @@ if [ "$duplicate_output" != 'asset filename conventions passed (1 file checked)'
   exit 1
 fi
 
+invalid_duplicate_output="$("$validator" "$invalid_asset" "$invalid_asset" 2>&1)" || invalid_duplicate_status=$?
+if [ "${invalid_duplicate_status:-0}" -ne 1 ]; then
+  printf 'expected validator to retain failure for a repeated invalid asset path\n' >&2
+  exit 1
+fi
+
+if [ "$invalid_duplicate_output" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+  printf 'expected exactly one complete diagnostic for a repeated invalid asset path, got: %s\n' "$invalid_duplicate_output" >&2
+  exit 1
+fi
+
 equivalent_duplicate_output="$("$validator" "$valid_asset" "$temp_dir/./fideslayer-mark.svg")"
 if [ "$equivalent_duplicate_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to deduplicate equivalent explicit asset paths, got: %s\n' "$equivalent_duplicate_output" >&2
+  exit 1
+fi
+
+# Keep every seen identity, not just the most recently checked asset.
+non_adjacent_duplicate_output="$("$validator" "$valid_asset" "$second_valid_asset" "$valid_asset")"
+if [ "$non_adjacent_duplicate_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected validator to deduplicate non-adjacent repeated asset paths, got: %s\n' "$non_adjacent_duplicate_output" >&2
   exit 1
 fi
 
@@ -439,6 +539,24 @@ fi
 no_inode_distinct_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset")"
 if [ "$no_inode_distinct_output" != 'asset filename conventions passed (2 files checked)' ]; then
   printf 'expected validator to treat distinct filenames as distinct via the resolved-path fallback when device:inode metadata is unavailable, got: %s\n' "$no_inode_distinct_output" >&2
+  exit 1
+fi
+
+# Non-adjacent repeats must also dedupe through the resolved-path fallback key.
+no_inode_non_adjacent_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" "$valid_asset")"
+if [ "$no_inode_non_adjacent_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected validator to deduplicate non-adjacent repeated paths via the resolved-path fallback, got: %s\n' "$no_inode_non_adjacent_output" >&2
+  exit 1
+fi
+
+# Identical filenames in different directories are distinct assets. The
+# fallback key must retain the directory rather than deduplicate by basename.
+no_inode_other_directory="$temp_dir/no-inode-other-directory"
+mkdir "$no_inode_other_directory"
+touch "$no_inode_other_directory/fideslayer-mark.svg"
+no_inode_same_basename_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$no_inode_other_directory/fideslayer-mark.svg")"
+if [ "$no_inode_same_basename_output" != 'asset filename conventions passed (2 files checked)' ]; then
+  printf 'expected resolved-path fallback to distinguish identical filenames in different directories, got: %s\n' "$no_inode_same_basename_output" >&2
   exit 1
 fi
 
@@ -587,7 +705,7 @@ if ! grep -Fq "invalid asset path: $valid_asset (expected an unlinked regular fi
 fi
 
 unavailable_stat_bin="$(create_mock_stat_bin unavailable)"
-unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=3 MOCK_STAT_BSD_STATUS=7 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" 2>&1)" || unavailable_stat_status=$?
+unavailable_stat_output="$(MOCK_STAT_GNU_STATUS=3 MOCK_STAT_BSD_STATUS=7 PATH="$unavailable_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" 2>&1)" || unavailable_stat_status=$?
 if [ "${unavailable_stat_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject unavailable link-count metadata\n' >&2
   exit 1
@@ -595,6 +713,12 @@ fi
 
 if ! grep -Fq "unable to read link count: $valid_asset (stat -c exited 3, stat -f exited 7)" <<<"$unavailable_stat_output"; then
   printf 'expected validator to explain unavailable link-count metadata with both stat exit statuses, got: %s\n' "$unavailable_stat_output" >&2
+  exit 1
+fi
+
+# A metadata failure must not abort validation before later paths are checked.
+if ! grep -Fq "unable to read link count: $second_valid_asset (stat -c exited 3, stat -f exited 7)" <<<"$unavailable_stat_output"; then
+  printf 'expected validator to keep checking later asset paths after unavailable link-count metadata, got: %s\n' "$unavailable_stat_output" >&2
   exit 1
 fi
 
@@ -715,6 +839,21 @@ if [ "$subdirectory_output" != "$expected_subdirectory_output" ]; then
   exit 1
 fi
 
+# A repository containing tracked placeholders is not the same as an empty
+# index: discovery must visit each .gitkeep without counting it as an asset.
+placeholder_repo="$temp_dir/placeholder-repository"
+mkdir -p "$placeholder_repo"/{brand,icons,illustrations,logos,social,exports}
+git -C "$placeholder_repo" init --quiet
+for directory in brand icons illustrations logos social exports; do
+  touch "$placeholder_repo/$directory/.gitkeep"
+done
+git -C "$placeholder_repo" add brand icons illustrations logos social exports
+placeholder_default_output="$(cd "$placeholder_repo" && "$validator")"
+if [ "$placeholder_default_output" != 'asset filename conventions passed (0 files checked)' ]; then
+  printf 'expected validator to exclude tracked placeholders from the asset count, got: %s\n' "$placeholder_default_output" >&2
+  exit 1
+fi
+
 default_repo="$temp_dir/default-repository"
 mkdir -p "$default_repo"/{brand,icons,illustrations,logos,social,exports}
 git -C "$default_repo" init --quiet
@@ -739,6 +878,32 @@ if [ "$default_output" != "asset filename conventions passed (6 files checked)" 
   printf "expected validator to discover tracked assets in every managed directory, got: %s\n" "$default_output" >&2
   exit 1
 fi
+
+# Default discovery must not expand to unrelated tracked files or directories
+# that merely share a managed directory's prefix.
+mkdir "$default_repo/logos-archive"
+touch "$default_repo/Invalid Root.svg" "$default_repo/logos-archive/Invalid Archive.svg"
+git -C "$default_repo" add -- "Invalid Root.svg" "logos-archive/Invalid Archive.svg"
+unmanaged_output="$(cd "$default_repo" && "$validator")"
+if [ "$unmanaged_output" != "asset filename conventions passed (6 files checked)" ]; then
+  printf "expected validator to ignore tracked files outside managed directories, got: %s\n" "$unmanaged_output" >&2
+  exit 1
+fi
+
+# A tracked asset remains in the index after an unstaged deletion. Default
+# discovery must report the missing file instead of silently skipping it.
+rm "$default_repo/logos/fideslayer-logos.svg"
+default_deleted_output="$(cd "$default_repo" && "$validator" 2>&1)" || default_deleted_status=$?
+if [ "${default_deleted_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a tracked asset deleted from the working tree\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq 'invalid asset path: logos/fideslayer-logos.svg (expected a regular file)' <<<"$default_deleted_output"; then
+  printf 'expected validator to report the missing tracked asset, got: %s\n' "$default_deleted_output" >&2
+  exit 1
+fi
+touch "$default_repo/logos/fideslayer-logos.svg"
 
 ln -s fideslayer-logos.svg "$default_repo/logos/fideslayer-symlinked.svg"
 git -C "$default_repo" add "logos/fideslayer-symlinked.svg"
@@ -813,7 +978,7 @@ fi
 
 relative_newline_tracked_asset="logos/fideslayer
 newline.svg"
-if ! grep -Fq "invalid asset filename: $relative_newline_tracked_asset" <<<"$default_newline_output"; then
+if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset"* ]]; then
   printf "expected validator to preserve the newline-containing tracked filename diagnostic, got: %s\n" "$default_newline_output" >&2
   exit 1
 fi
@@ -906,7 +1071,7 @@ if ! grep -Fqx '  contents: read' "$workflow_file"; then
 fi
 
 for expected_step in \
-  'uses: actions/checkout@v7' \
+  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7' \
   'run: bash scripts/validate-asset-conventions.sh' \
   'run: bash scripts/test-validate-asset-conventions.sh'; do
   if ! grep -Fq "$expected_step" "$workflow_file"; then
@@ -916,8 +1081,8 @@ for expected_step in \
   fi
 done
 
-if ! grep -Fqx '    timeout-minutes: 5' "$workflow_file"; then
-  printf "expected asset-conventions workflow to keep the five-minute job timeout, got:\n%s\n" \
+if ! grep -Fqx '    timeout-minutes: 10' "$workflow_file"; then
+  printf "expected asset-conventions workflow to keep the ten-minute job timeout, got:\n%s\n" \
     "$(cat "$workflow_file")" >&2
   exit 1
 fi
@@ -936,9 +1101,13 @@ fi
 # The icons/ directory's README entry calls out favicon exports, which are
 # commonly distributed as .ico files. .gitattributes must mark them binary
 # like the other raster formats so Git never attempts LF normalization on
-# their bytes.
-gitattributes_file="$repo_root/.gitattributes"
-if ! grep -Fqx '*.ico binary' "$gitattributes_file"; then
-  printf "expected .gitattributes to mark .ico files binary, got:\n%s\n" "$(cat "$gitattributes_file")" >&2
+# their bytes. Inspect effective attributes so a later rule overriding the
+# binary macro cannot silently re-enable text normalization or text merging.
+favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico)"
+expected_favicon_attributes='icons/favicon.ico: diff: unset
+icons/favicon.ico: merge: unset
+icons/favicon.ico: text: unset'
+if [ "$favicon_attributes" != "$expected_favicon_attributes" ]; then
+  printf "expected effective .ico attributes to disable diff, merge, and text, got:\n%s\n" "$favicon_attributes" >&2
   exit 1
 fi
