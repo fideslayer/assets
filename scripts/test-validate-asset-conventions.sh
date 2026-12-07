@@ -1169,3 +1169,25 @@ if [ "$favicon_attributes" != "$expected_favicon_attributes" ]; then
   printf "expected effective .ico attributes to disable diff, merge, and text, got:\n%s\n" "$favicon_attributes" >&2
   exit 1
 fi
+
+# The .mp4 videos are stored in Git LFS. The validator checks names and file
+# types only, so a tracked LFS pointer file must pass like the real video.
+mp4_attributes="$(git -C "$repo_root" check-attr filter diff merge text -- exports/videos/example.mp4)"
+expected_mp4_attributes='exports/videos/example.mp4: filter: lfs
+exports/videos/example.mp4: diff: lfs
+exports/videos/example.mp4: merge: lfs
+exports/videos/example.mp4: text: unset'
+if [ "$mp4_attributes" != "$expected_mp4_attributes" ]; then
+  printf "expected effective .mp4 attributes to use the lfs filter, diff and merge and disable text, got:\n%s\n" "$mp4_attributes" >&2
+  exit 1
+fi
+
+lfs_repo="$temp_dir/lfs-repository"
+mkdir -p "$lfs_repo/exports/videos"
+git -C "$lfs_repo" init --quiet
+printf 'version https://git-lfs.github.com/spec/v1\noid sha256:%064d\nsize 1\n' 0 >"$lfs_repo/exports/videos/example.mp4"
+git -C "$lfs_repo" add -- exports/videos/example.mp4
+if ! lfs_output="$(cd "$lfs_repo" && "$validator" 2>&1)"; then
+  printf "expected validator to accept a tracked Git LFS pointer .mp4, got: %s\n" "$lfs_output" >&2
+  exit 1
+fi

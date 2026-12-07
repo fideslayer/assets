@@ -9,7 +9,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
 - `icons/` — UI and app icons, including favicon exports
 - `illustrations/` — product and marketing illustrations
 - `social/` — Open Graph, social, and presentation exports
-- `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions
+- `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions. The `.mp4` files are stored in Git LFS (see `.gitattributes`): install Git LFS and run `git lfs install` before you clone (in an existing clone, run `git lfs pull` once), and use `lfs: true` when a CI job checks out this repository and reads the videos
 
 ## Asset conventions
 
