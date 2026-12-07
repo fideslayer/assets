@@ -80,6 +80,7 @@ newline_filename_asset="$temp_dir/fideslayer
 mark.svg"
 carriage_return_filename_asset="${temp_dir}/fideslayer"$'\r'"mark.svg"
 form_feed_filename_asset="${temp_dir}/fideslayer"$'\f'"mark.svg"
+vertical_tab_filename_asset="${temp_dir}/fideslayer"$'\v'"mark.svg"
 backspace_filename_asset="${temp_dir}/fideslayer"$'\b'"mark.svg"
 unicode_filename_asset="$temp_dir/fideslayer-é.svg"
 directory_asset="$temp_dir/fideslayer-directory.svg"
@@ -102,6 +103,7 @@ touch "$trailing_dash_asset"
 touch "$newline_filename_asset"
 touch "$carriage_return_filename_asset"
 touch "$form_feed_filename_asset"
+touch "$vertical_tab_filename_asset"
 touch "$backspace_filename_asset"
 touch "$unicode_filename_asset"
 touch "$dash_prefixed_asset"
@@ -314,6 +316,17 @@ fi
 
 if ! grep -Fq "invalid asset filename: $form_feed_filename_asset" <<<"$form_feed_filename_output"; then
   printf 'expected validator to preserve form-feed-containing explicit filename diagnostics, got: %s\n' "$form_feed_filename_output" >&2
+  exit 1
+fi
+
+vertical_tab_filename_output="$("$validator" "$vertical_tab_filename_asset" 2>&1)" || vertical_tab_filename_status=$?
+if [ "${vertical_tab_filename_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an explicitly supplied asset filename containing a vertical tab\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $vertical_tab_filename_asset" <<<"$vertical_tab_filename_output"; then
+  printf 'expected validator to preserve vertical-tab-containing explicit filename diagnostics, got: %s\n' "$vertical_tab_filename_output" >&2
   exit 1
 fi
 
