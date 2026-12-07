@@ -76,6 +76,8 @@ dimensioned_asset="$temp_dir/fideslayer-og-1200x630.png"
 placeholder_asset="$temp_dir/.gitkeep"
 invalid_asset="$temp_dir/FidesLayer Mark.svg"
 invalid_extension="$temp_dir/fideslayer-mark.SVG"
+missing_extension_asset="$temp_dir/fideslayer-mark"
+multiple_extension_asset="$temp_dir/fideslayer.mark.svg"
 newline_filename_asset="$temp_dir/fideslayer
 mark.svg"
 carriage_return_filename_asset="${temp_dir}/fideslayer"$'\r'"mark.svg"
@@ -99,6 +101,7 @@ dash_prefixed_asset="$temp_dir/-fideslayer.svg"
 consecutive_dash_asset="$temp_dir/fideslayer--mark.svg"
 trailing_dash_asset="$temp_dir/fideslayer-.svg"
 touch "$valid_asset" "$second_valid_asset" "$dimensioned_asset" "$placeholder_asset" "$invalid_asset" "$invalid_extension"
+touch "$missing_extension_asset" "$multiple_extension_asset"
 touch "$consecutive_dash_asset"
 touch "$trailing_dash_asset"
 touch "$newline_filename_asset"
@@ -792,14 +795,14 @@ ln "$hardlink_target" "$hardlinked_asset"
 mkdir "$hardlinked_placeholder_directory"
 ln "$hardlink_target" "$hardlinked_placeholder"
 
-invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$consecutive_dash_asset" "$trailing_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder" 2>&1)" || invalid_status=$?
+invalid_output="$("$validator" "$invalid_asset" "$invalid_extension" "$missing_extension_asset" "$multiple_extension_asset" "$consecutive_dash_asset" "$trailing_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder" 2>&1)" || invalid_status=$?
 if [ "${invalid_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject invalid asset paths\n' >&2
   exit 1
 fi
 
-invalid_paths=("$invalid_asset" "$invalid_extension" "$consecutive_dash_asset" "$trailing_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder")
-invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path")
+invalid_paths=("$invalid_asset" "$invalid_extension" "$missing_extension_asset" "$multiple_extension_asset" "$consecutive_dash_asset" "$trailing_dash_asset" "$directory_asset" "$missing_asset" "$linked_asset" "$hardlinked_asset" "$hardlinked_placeholder")
+invalid_messages=("invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset filename" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path" "invalid asset path")
 for index in "${!invalid_paths[@]}"; do
   invalid_path="${invalid_paths[$index]}"
   invalid_message="${invalid_messages[$index]}"
