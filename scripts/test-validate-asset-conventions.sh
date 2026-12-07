@@ -218,7 +218,7 @@ if [ "${help_with_trailing_path_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: --help (use lowercase kebab-case with an extension)' <<<"$help_with_trailing_path_output"; then
+if ! grep -Fq 'invalid asset filename: --help (use lowercase kebab-case with one extension after a single dot)' <<<"$help_with_trailing_path_output"; then
   printf 'expected validator to process --help itself as a literal explicit path when not the sole argument, got: %s\n' "$help_with_trailing_path_output" >&2
   exit 1
 fi
@@ -229,7 +229,7 @@ if [ "${short_help_with_trailing_path_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with an extension)' <<<"$short_help_with_trailing_path_output"; then
+if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with one extension after a single dot)' <<<"$short_help_with_trailing_path_output"; then
   printf 'expected validator to process -h itself as a literal explicit path when not the sole argument, got: %s\n' "$short_help_with_trailing_path_output" >&2
   exit 1
 fi
@@ -241,7 +241,7 @@ if [ "$diagnostic_status" -ne 1 ] || [ -s "$temp_dir/diagnostic.stdout" ]; then
   printf 'expected invalid filename validation to exit 1 with empty stdout\n' >&2
   exit 1
 fi
-if [ "$(< "$temp_dir/diagnostic.stderr")" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+if [ "$(< "$temp_dir/diagnostic.stderr")" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with one extension after a single dot)" ]; then
   printf 'expected the complete invalid filename diagnostic on stderr\n' >&2
   exit 1
 fi
@@ -446,7 +446,7 @@ if [ "${invalid_duplicate_status:-0}" -ne 1 ]; then
   exit 1
 fi
 
-if [ "$invalid_duplicate_output" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" ]; then
+if [ "$invalid_duplicate_output" != "invalid asset filename: $invalid_asset (use lowercase kebab-case with one extension after a single dot)" ]; then
   printf 'expected exactly one complete diagnostic for a repeated invalid asset path, got: %s\n' "$invalid_duplicate_output" >&2
   exit 1
 fi
