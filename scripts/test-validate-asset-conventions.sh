@@ -223,7 +223,7 @@ if ! grep -Fq 'invalid asset filename: --help (use lowercase kebab-case with one
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" <<<"$help_with_trailing_path_output"; then
+if ! grep -Fq "invalid asset filename: $invalid_asset (use lowercase kebab-case with one extension after a single dot)" <<<"$help_with_trailing_path_output"; then
   printf 'expected validator to keep checking asset paths after a literal --help path, got: %s\n' "$help_with_trailing_path_output" >&2
   exit 1
 fi
@@ -239,7 +239,7 @@ if ! grep -Fq 'invalid asset filename: -h (use lowercase kebab-case with one ext
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $invalid_asset (use lowercase kebab-case with an extension)" <<<"$short_help_with_trailing_path_output"; then
+if ! grep -Fq "invalid asset filename: $invalid_asset (use lowercase kebab-case with one extension after a single dot)" <<<"$short_help_with_trailing_path_output"; then
   printf 'expected validator to keep checking asset paths after a literal -h path, got: %s\n' "$short_help_with_trailing_path_output" >&2
   exit 1
 fi
