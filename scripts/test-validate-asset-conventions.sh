@@ -839,6 +839,31 @@ if [ "$subdirectory_output" != "$expected_subdirectory_output" ]; then
   exit 1
 fi
 
+# Managed directories can contain nested source/export groups. Default Git
+# discovery must validate their tracked files, not only direct children.
+nested_repo="$temp_dir/nested-repository"
+mkdir -p "$nested_repo/logos/product/dark"
+git -C "$nested_repo" init --quiet
+touch "$nested_repo/logos/product/dark/fideslayer-mark.svg"
+git -C "$nested_repo" add logos
+nested_output="$(cd "$nested_repo" && "$validator")"
+if [ "$nested_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to discover a nested tracked asset, got: %s\n' "$nested_output" >&2
+  exit 1
+fi
+
+touch "$nested_repo/logos/product/dark/Invalid.svg"
+git -C "$nested_repo" add logos
+nested_invalid_output="$(cd "$nested_repo" && "$validator" 2>&1)" || nested_invalid_status=$?
+if [ "${nested_invalid_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an invalid nested tracked filename\n' >&2
+  exit 1
+fi
+if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg' <<<"$nested_invalid_output"; then
+  printf 'expected validator to preserve the nested tracked filename diagnostic, got: %s\n' "$nested_invalid_output" >&2
+  exit 1
+fi
+
 # A repository containing tracked placeholders is not the same as an empty
 # index: discovery must visit each .gitkeep without counting it as an asset.
 placeholder_repo="$temp_dir/placeholder-repository"
