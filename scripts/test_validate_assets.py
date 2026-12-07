@@ -30,6 +30,11 @@ class ValidateAssetsTest(unittest.TestCase):
         root = self.repo({"logos/.gitkeep": "", "logos/a-b.svg": GOOD_SVG, "exports/clip1.mp4": ""})
         self.assertEqual(validate_assets.validate(root), [])
 
+    def test_lfs_pointer_mp4_passes(self):
+        pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:" + "0" * 64 + "\nsize 1\n"
+        root = self.repo({"exports/videos/clip.mp4": pointer})
+        self.assertEqual(validate_assets.validate(root), [])
+
     def test_missing_roots_and_untracked_files_are_ignored(self):
         root = self.repo({"README.md": ""})
         (root / "logos").mkdir()

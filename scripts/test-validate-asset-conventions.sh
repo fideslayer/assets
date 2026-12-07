@@ -1172,9 +1172,13 @@ fi
 
 # The .mp4 videos are stored in Git LFS. The validator checks names and file
 # types only, so a tracked LFS pointer file must pass like the real video.
-mp4_attributes="$(git -C "$repo_root" check-attr filter -- exports/videos/example.mp4)"
-if [ "$mp4_attributes" != "exports/videos/example.mp4: filter: lfs" ]; then
-  printf "expected .mp4 files to use the lfs filter, got:\n%s\n" "$mp4_attributes" >&2
+mp4_attributes="$(git -C "$repo_root" check-attr filter diff merge text -- exports/videos/example.mp4)"
+expected_mp4_attributes='exports/videos/example.mp4: filter: lfs
+exports/videos/example.mp4: diff: lfs
+exports/videos/example.mp4: merge: lfs
+exports/videos/example.mp4: text: unset'
+if [ "$mp4_attributes" != "$expected_mp4_attributes" ]; then
+  printf "expected effective .mp4 attributes to use the lfs filter, diff and merge and disable text, got:\n%s\n" "$mp4_attributes" >&2
   exit 1
 fi
 
