@@ -167,7 +167,7 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
 
   checked_count=$((checked_count + 1))
   if [[ ! "$filename" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$ ]]; then
-    printf 'invalid asset filename: %s (use lowercase kebab-case with an extension)\n' "$asset_path" >&2
+    printf 'invalid asset filename: %s (use lowercase kebab-case with one extension after a single dot)\n' "$asset_path" >&2
     has_error=true
   fi
 done
