@@ -33,9 +33,21 @@ else
   fi
 
   cd "$repository_root"
+
+  # `< <(git ls-files ...)` would discard git's exit status: the loop reads
+  # until the process substitution's pipe closes regardless of whether the
+  # command inside it failed, so a broken index or other git failure would
+  # silently look like zero tracked assets instead of an error. Route through
+  # a temp file so the exit status can be checked directly.
+  tracked_asset_list_file="$(mktemp)"
+  trap 'rm -f "$tracked_asset_list_file"' EXIT
+  if ! git ls-files -z -- brand icons illustrations logos social exports > "$tracked_asset_list_file"; then
+    printf 'failed to list tracked assets via git ls-files\n' >&2
+    exit 1
+  fi
   while IFS= read -r -d '' asset_path; do
     asset_paths+=("$asset_path")
-  done < <(git ls-files -z -- brand icons illustrations logos social exports)
+  done < "$tracked_asset_list_file"
 fi
 
 has_symlinked_parent_directory() {
@@ -130,7 +142,15 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
   if [[ "$inode_key" =~ ^[0-9]+:[0-9]+$ ]]; then
     asset_path_key="$inode_key"
   else
-    asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" && pwd -P)"
+    # A subshell command substitution failing here would otherwise trigger
+    # `set -e` and abort the whole script mid-loop, silently skipping every
+    # remaining asset path instead of reporting this one and continuing like
+    # every other failure mode below.
+    if ! asset_directory="$(cd -P -- "$(dirname -- "$asset_path")" 2>/dev/null && pwd -P)"; then
+      printf 'invalid asset path: %s (expected a regular file)\n' "$asset_path" >&2
+      has_error=true
+      continue
+    fi
     asset_path_key="$asset_directory/$(basename -- "$asset_path")"
   fi
   is_duplicate=false
@@ -147,7 +167,7 @@ for asset_path in "${asset_paths[@]+${asset_paths[@]}}"; do
 
   checked_count=$((checked_count + 1))
   if [[ ! "$filename" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+$ ]]; then
-    printf 'invalid asset filename: %s (use lowercase kebab-case with an extension)\n' "$asset_path" >&2
+    printf 'invalid asset filename: %s (use lowercase kebab-case with one extension after a single dot)\n' "$asset_path" >&2
     has_error=true
   fi
 done
