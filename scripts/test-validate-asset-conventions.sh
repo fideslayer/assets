@@ -79,6 +79,7 @@ invalid_extension="$temp_dir/fideslayer-mark.SVG"
 newline_filename_asset="$temp_dir/fideslayer
 mark.svg"
 carriage_return_filename_asset="${temp_dir}/fideslayer"$'\r'"mark.svg"
+tab_filename_asset="${temp_dir}/fideslayer"$'\t'"mark.svg"
 form_feed_filename_asset="${temp_dir}/fideslayer"$'\f'"mark.svg"
 vertical_tab_filename_asset="${temp_dir}/fideslayer"$'\v'"mark.svg"
 backspace_filename_asset="${temp_dir}/fideslayer"$'\b'"mark.svg"
@@ -102,6 +103,7 @@ touch "$consecutive_dash_asset"
 touch "$trailing_dash_asset"
 touch "$newline_filename_asset"
 touch "$carriage_return_filename_asset"
+touch "$tab_filename_asset"
 touch "$form_feed_filename_asset"
 touch "$vertical_tab_filename_asset"
 touch "$backspace_filename_asset"
@@ -305,6 +307,20 @@ fi
 
 if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset" <<<"$carriage_return_filename_output"; then
   printf 'expected validator to preserve carriage-return-containing explicit filename diagnostics, got: %s\n' "$carriage_return_filename_output" >&2
+  exit 1
+fi
+
+# The tab-containing case above is covered for default tracked-path discovery
+# (relative_tab_tracked_asset below) but was not exercised for an explicitly
+# supplied absolute path, unlike its newline and carriage-return siblings.
+tab_filename_output="$("$validator" "$tab_filename_asset" 2>&1)" || tab_filename_status=$?
+if [ "${tab_filename_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject an explicitly supplied asset filename containing a tab\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $tab_filename_asset" <<<"$tab_filename_output"; then
+  printf 'expected validator to preserve tab-containing explicit filename diagnostics, got: %s\n' "$tab_filename_output" >&2
   exit 1
 fi
 
