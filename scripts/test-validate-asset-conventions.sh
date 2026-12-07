@@ -1161,7 +1161,10 @@ fi
 # like the other raster formats so Git never attempts LF normalization on
 # their bytes. Inspect effective attributes so a later rule overriding the
 # binary macro cannot silently re-enable text normalization or text merging.
-favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico)"
+if ! favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico)"; then
+  printf "expected git check-attr to read effective .ico attributes, got: %s\n" "$favicon_attributes" >&2
+  exit 1
+fi
 expected_favicon_attributes='icons/favicon.ico: diff: unset
 icons/favicon.ico: merge: unset
 icons/favicon.ico: text: unset'
