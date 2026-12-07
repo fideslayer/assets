@@ -284,6 +284,30 @@ if [ "$space_parent_output" != 'asset filename conventions passed (1 file checke
   exit 1
 fi
 
+# A space in the filename stays invalid even when its parent directory has
+# spaces. This locks the filename-only space rule against a directory leak.
+space_parent_invalid_asset="$space_parent_directory/FidesLayer Mark.svg"
+touch "$space_parent_invalid_asset"
+space_parent_invalid_output="$("$validator" "$space_parent_invalid_asset" 2>&1)" || space_parent_invalid_status=$?
+if [ "${space_parent_invalid_status:-0}" -eq 0 ]; then
+  printf 'expected validator to reject a filename containing a space in a parent directory containing spaces\n' >&2
+  exit 1
+fi
+
+if ! grep -Fq "invalid asset filename: $space_parent_invalid_asset" <<<"$space_parent_invalid_output"; then
+  printf 'expected validator to report the spaced filename in a parent directory containing spaces, got: %s\n' "$space_parent_invalid_output" >&2
+  exit 1
+fi
+
+space_grandparent_directory="$space_parent_directory/Export Subdir"
+mkdir "$space_grandparent_directory"
+touch "$space_grandparent_directory/fideslayer-mark.svg"
+space_grandparent_output="$("$validator" "$space_grandparent_directory/fideslayer-mark.svg")"
+if [ "$space_grandparent_output" != 'asset filename conventions passed (1 file checked)' ]; then
+  printf 'expected validator to accept a valid filename in a grandparent directory containing spaces, got: %s\n' "$space_grandparent_output" >&2
+  exit 1
+fi
+
 delimited_valid_output="$("$validator" -- "$valid_asset")"
 if [ "$delimited_valid_output" != 'asset filename conventions passed (1 file checked)' ]; then
   printf 'expected validator to accept a valid explicit asset path after the delimiter, got: %s\n' "$delimited_valid_output" >&2
