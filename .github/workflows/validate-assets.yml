@@ -17,4 +17,5 @@ jobs:
       - name: Validate asset conventions
         run: python3 scripts/validate-assets.py
       - name: Test asset validation
+        if: always()
         run: python3 -m unittest scripts/test_validate_assets.py

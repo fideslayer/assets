@@ -41,6 +41,22 @@ class ValidateAssetsTest(unittest.TestCase):
         errors = validate_assets.validate(root)
         self.assertEqual(len(errors), 4)
         self.assertTrue(all("\t" not in e for e in errors))
+        self.assertTrue(any("'logos/x\\ty.png'" in e for e in errors))
+
+    def test_nested_folder_names_are_checked(self):
+        root = self.repo({"logos/Sub/a.svg": GOOD_SVG})
+        self.assertEqual(len(validate_assets.validate(root)), 1)
+
+    def test_tracked_file_named_like_a_root_is_reported(self):
+        root = self.repo({"logos": ""})
+        self.assertEqual(len(validate_assets.validate(root)), 1)
+
+    def test_utf16_svg_is_reported(self):
+        root = self.repo({})
+        (root / "logos").mkdir()
+        (root / "logos" / "a.svg").write_bytes(GOOD_SVG.encode("utf-16"))
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        self.assertEqual(len(validate_assets.validate(root)), 1)
 
     def test_bad_svg_is_reported(self):
         root = self.repo({

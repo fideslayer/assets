@@ -27,6 +27,8 @@ def tracked_assets(repo: Path) -> list[Path]:
 def check_svg(path: Path) -> str | None:
     try:
         data = path.read_bytes()
+        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            return "SVG must be UTF-8"
         # The standard-library parser expands entities, so refuse them outright.
         if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
             return "SVG must not declare a DOCTYPE or entities"
@@ -40,6 +42,9 @@ def validate(repo: Path) -> list[str]:
     errors: list[str] = []
     for path in tracked_assets(repo):
         if path.name == ".gitkeep":
+            continue
+        if len(path.parts) < 2:
+            errors.append(f"asset root must be a directory: {ascii(str(path))}")
             continue
         *parents, name = path.parts[1:]
         # ascii() escapes control characters so a hostile filename cannot forge log lines.
