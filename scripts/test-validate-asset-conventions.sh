@@ -9,7 +9,12 @@ while IFS= read -r git_variable; do
   unset "$git_variable"
 done < <(git rev-parse --local-env-vars)
 # Child run of the isolation self-check below: probe the inherited index, then stop.
+# A bare ASSET_TEST_GIT_PROBE_REPO export must not skip the suite silently.
 if [ -n "${ASSET_TEST_GIT_PROBE_REPO:-}" ]; then
+  if [ "${ASSET_TEST_GIT_PROBE_CHILD:-}" != 1 ]; then
+    printf 'ASSET_TEST_GIT_PROBE_REPO is set without ASSET_TEST_GIT_PROBE_CHILD=1; unset it to run the suite\n' >&2
+    exit 1
+  fi
   git -C "$ASSET_TEST_GIT_PROBE_REPO" read-tree --empty
   exit 0
 fi
@@ -23,8 +28,12 @@ git_isolation_probe_repo="$temp_dir/git-isolation-probe"
 git init --quiet "$git_isolation_probe_repo"
 git_isolation_sentinel="$temp_dir/git-isolation-sentinel-index"
 printf '%s\n' 'sentinel' > "$git_isolation_sentinel"
-if ! GIT_INDEX_FILE="$git_isolation_sentinel" ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}"; then
+if ! GIT_INDEX_FILE="$git_isolation_sentinel" ASSET_TEST_GIT_PROBE_CHILD=1 ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}"; then
   printf 'expected git isolation self-check child run to succeed\n' >&2
+  exit 1
+fi
+if ASSET_TEST_GIT_PROBE_REPO="$git_isolation_probe_repo" bash "${BASH_SOURCE[0]}" >/dev/null 2>&1; then
+  printf 'expected a bare ASSET_TEST_GIT_PROBE_REPO to fail instead of skipping the suite\n' >&2
   exit 1
 fi
 if [ "$(cat "$git_isolation_sentinel")" != 'sentinel' ]; then
