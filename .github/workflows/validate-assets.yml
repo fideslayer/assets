@@ -16,3 +16,5 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Validate asset conventions
         run: python3 scripts/validate-assets.py
+      - name: Test asset validation
+        run: python3 -m unittest scripts/test_validate_assets.py
