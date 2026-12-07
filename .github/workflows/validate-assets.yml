@@ -1,0 +1,21 @@
+name: Validate assets
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate asset conventions
+        run: python3 scripts/validate-assets.py
+      - name: Test asset validation
+        if: always()
+        run: python3 -m unittest scripts/test_validate_assets.py
