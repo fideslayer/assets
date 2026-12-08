@@ -337,52 +337,27 @@ if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset" <<<"$car
   exit 1
 fi
 
-# An explicit path with a tab must fail with its full name, like the newline
-# and carriage-return cases. The tracked-path discovery case for a tab is
-# further below (relative_tab_tracked_asset).
-tab_filename_output="$("$validator" "$tab_filename_asset" 2>&1)" || tab_filename_status=$?
-if [ "${tab_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a tab\n' >&2
-  exit 1
-fi
+# An explicit path with a tab, form feed, vertical tab or backspace must fail
+# with its full name, like the newline and carriage-return cases. The
+# tracked-path discovery case for a tab is further below
+# (relative_tab_tracked_asset).
+control_character_names=(tab "form feed" "vertical tab" backspace)
+control_character_assets=("$tab_filename_asset" "$form_feed_filename_asset" "$vertical_tab_filename_asset" "$backspace_filename_asset")
+for index in "${!control_character_assets[@]}"; do
+  control_character_name="${control_character_names[$index]}"
+  control_character_asset="${control_character_assets[$index]}"
+  control_character_status=0
+  control_character_output="$("$validator" "$control_character_asset" 2>&1)" || control_character_status=$?
+  if [ "$control_character_status" -eq 0 ]; then
+    printf 'expected validator to reject an explicitly supplied asset filename containing a %s\n' "$control_character_name" >&2
+    exit 1
+  fi
 
-if ! grep -Fq "invalid asset filename: $tab_filename_asset" <<<"$tab_filename_output"; then
-  printf 'expected validator to preserve tab-containing explicit filename diagnostics, got: %s\n' "$tab_filename_output" >&2
-  exit 1
-fi
-
-form_feed_filename_output="$("$validator" "$form_feed_filename_asset" 2>&1)" || form_feed_filename_status=$?
-if [ "${form_feed_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a form feed\n' >&2
-  exit 1
-fi
-
-if ! grep -Fq "invalid asset filename: $form_feed_filename_asset" <<<"$form_feed_filename_output"; then
-  printf 'expected validator to preserve form-feed-containing explicit filename diagnostics, got: %s\n' "$form_feed_filename_output" >&2
-  exit 1
-fi
-
-vertical_tab_filename_output="$("$validator" "$vertical_tab_filename_asset" 2>&1)" || vertical_tab_filename_status=$?
-if [ "${vertical_tab_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a vertical tab\n' >&2
-  exit 1
-fi
-
-if ! grep -Fq "invalid asset filename: $vertical_tab_filename_asset" <<<"$vertical_tab_filename_output"; then
-  printf 'expected validator to preserve vertical-tab-containing explicit filename diagnostics, got: %s\n' "$vertical_tab_filename_output" >&2
-  exit 1
-fi
-
-backspace_filename_output="$("$validator" "$backspace_filename_asset" 2>&1)" || backspace_filename_status=$?
-if [ "${backspace_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a backspace\n' >&2
-  exit 1
-fi
-
-if ! grep -Fq "invalid asset filename: $backspace_filename_asset" <<<"$backspace_filename_output"; then
-  printf 'expected validator to preserve backspace-containing explicit filename diagnostics, got: %s\n' "$backspace_filename_output" >&2
-  exit 1
-fi
+  if ! grep -Fq "invalid asset filename: $control_character_asset" <<<"$control_character_output"; then
+    printf 'expected validator to preserve %s-containing explicit filename diagnostics, got: %s\n' "$control_character_name" "$control_character_output" >&2
+    exit 1
+  fi
+done
 
 unicode_filename_output="$("$validator" "$unicode_filename_asset" 2>&1)" || unicode_filename_status=$?
 if [ "${unicode_filename_status:-0}" -eq 0 ]; then
