@@ -1147,8 +1147,11 @@ for expected_step in \
   previous_step_line="$step_line"
 done
 
-if ! grep -Fqx '    timeout-minutes: 10' "$workflow_file"; then
-  printf "expected asset-conventions workflow to keep the ten-minute job timeout, got:\n%s\n" \
+# The job needs a timeout so a hung suite cannot run for the six-hour default.
+# The suite takes about 30 seconds, so any value up to 15 minutes keeps ample
+# headroom; the exact value can be tuned in the workflow alone.
+if ! grep -Eqx '    timeout-minutes: ([1-9]|1[0-5])' "$workflow_file"; then
+  printf "expected asset-conventions workflow to set a job timeout of at most 15 minutes, got:\n%s\n" \
     "$(cat "$workflow_file")" >&2
   exit 1
 fi
