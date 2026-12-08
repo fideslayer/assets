@@ -830,7 +830,9 @@ invalid_messages=("invalid asset filename" "invalid asset filename" "invalid ass
 for index in "${!invalid_paths[@]}"; do
   invalid_path="${invalid_paths[$index]}"
   invalid_message="${invalid_messages[$index]}"
-  if ! grep -Fq "$invalid_message: $invalid_path" <<<"$invalid_output"; then
+  # The trailing " (" ends the path, so fideslayer-mark cannot match the
+  # fideslayer-mark.SVG diagnostic line.
+  if ! grep -Fq "$invalid_message: $invalid_path (" <<<"$invalid_output"; then
     printf 'expected validator to report %s: %s\n' "$invalid_message" "$invalid_path" >&2
     exit 1
   fi
