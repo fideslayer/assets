@@ -1128,7 +1128,7 @@ if ! grep -Fqx '  contents: read' "$workflow_file"; then
 fi
 
 for expected_step in \
-  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7' \
+  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1' \
   'run: shellcheck scripts/validate-asset-conventions.sh scripts/test-validate-asset-conventions.sh' \
   'run: bash scripts/validate-asset-conventions.sh' \
   'run: bash scripts/test-validate-asset-conventions.sh'; do
