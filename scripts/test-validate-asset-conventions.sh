@@ -321,7 +321,7 @@ if [ "${newline_filename_status:-0}" -eq 0 ]; then
 fi
 
 # Unlike grep's newline-separated patterns, this requires the entire filename.
-if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset"* ]]; then
+if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset ("* ]]; then
   printf 'expected validator to preserve newline-containing filename diagnostics, got: %s\n' "$newline_filename_output" >&2
   exit 1
 fi
@@ -1038,7 +1038,7 @@ fi
 
 relative_newline_tracked_asset="logos/fideslayer
 newline.svg"
-if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset"* ]]; then
+if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset ("* ]]; then
   printf "expected validator to preserve the newline-containing tracked filename diagnostic, got: %s\n" "$default_newline_output" >&2
   exit 1
 fi
