@@ -50,7 +50,8 @@ def check_svg(path: Path) -> str | None:
             return "SVG must be UTF-8"
         # Refuse DOCTYPE and entity declarations (the parser expands entities); the
         # parser's own handlers ignore the same text inside comments and CDATA.
-        parser = expat.ParserCreate()
+        # Namespace mode rejects an unbound prefix, as the old ElementTree parse did.
+        parser = expat.ParserCreate(namespace_separator=" ")
         parser.StartDoctypeDeclHandler = reject_dtd
         parser.EntityDeclHandler = reject_dtd
         parser.Parse(data, True)

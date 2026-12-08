@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("validate_assets", Path(__file__).with_name("validate-assets.py"))
@@ -87,6 +88,10 @@ class ValidateAssetsTest(unittest.TestCase):
         })
         self.assertEqual(validate_assets.validate(root), [])
 
+    def test_unbound_namespace_prefix_is_reported(self):
+        root = self.repo({"logos/a.svg": '<svg xmlns="http://www.w3.org/2000/svg"><use xlink:href="#a"/></svg>'})
+        self.assertEqual(len(validate_assets.validate(root)), 1)
+
     def test_symlink_is_reported(self):
         root = self.repo({"logos/real.svg": GOOD_SVG})
         (root / "logos" / "link.svg").symlink_to("real.svg")
@@ -115,7 +120,10 @@ class ValidateAssetsTest(unittest.TestCase):
             previous = os.getcwd()
             self.addCleanup(os.chdir, previous)
             os.chdir(tmp)
-            with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            # Hide any repository the environment points git at, such as a hook's GIT_DIR.
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env["GIT_CEILING_DIRECTORIES"] = str(Path(tmp).parent)
+            with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stderr(io.StringIO()) as stderr:
                 self.assertEqual(validate_assets.main(), 1)
         self.assertIn("could not list tracked files", stderr.getvalue())
 
