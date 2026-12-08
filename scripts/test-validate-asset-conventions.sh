@@ -897,15 +897,24 @@ if [ "$nested_output" != 'asset filename conventions passed (1 file checked)' ];
   exit 1
 fi
 
-touch "$nested_repo/logos/product/dark/Invalid.svg"
+mkdir -p "$nested_repo/logos/product/dark/deeper/deepest"
+touch "$nested_repo/logos/product/dark/Invalid.svg" "$nested_repo/logos/product/dark/deeper/deepest/Invalid.svg"
 git -C "$nested_repo" add logos
+nested_invalid_status=0
 nested_invalid_output="$(cd "$nested_repo" && "$validator" 2>&1)" || nested_invalid_status=$?
-if [ "${nested_invalid_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an invalid nested tracked filename\n' >&2
+if [ "$nested_invalid_status" -ne 1 ]; then
+  printf 'expected validator to exit 1 for invalid nested tracked filenames, got status %s\n' "$nested_invalid_status" >&2
   exit 1
 fi
-if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg (' <<<"$nested_invalid_output"; then
-  printf 'expected validator to preserve the nested tracked filename diagnostic, got: %s\n' "$nested_invalid_output" >&2
+for nested_invalid_path in logos/product/dark/Invalid.svg logos/product/dark/deeper/deepest/Invalid.svg; do
+  if ! grep -Fq "invalid asset filename: $nested_invalid_path (" <<<"$nested_invalid_output"; then
+    printf 'expected validator to preserve the nested tracked filename diagnostic for %s, got: %s\n' "$nested_invalid_path" "$nested_invalid_output" >&2
+    exit 1
+  fi
+done
+# The valid sibling in the same folder must not be reported.
+if grep -Fq 'logos/product/dark/fideslayer-mark.svg' <<<"$nested_invalid_output"; then
+  printf 'expected validator not to report the valid nested sibling, got: %s\n' "$nested_invalid_output" >&2
   exit 1
 fi
 
