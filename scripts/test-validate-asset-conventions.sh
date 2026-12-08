@@ -801,6 +801,34 @@ if [ "$valid_gnu_stat_output" != 'asset filename conventions passed (2 files che
   exit 1
 fi
 
+# One asset with a malformed link count must not stop the check of the others:
+# the mock stat is malformed for fideslayer-mark.svg only. The valid second
+# asset must raise no diagnostic, and the invalid third asset must still be
+# reported, which shows the loop kept going.
+mixed_stat_bin="$temp_dir/mock-stat-bin-mixed"
+mkdir "$mixed_stat_bin"
+# shellcheck disable=SC2016 # The single quotes intentionally preserve mock-script variables.
+printf '%s\n' \
+  '#!/usr/bin/env sh' \
+  'case "$3" in' \
+  '  *fideslayer-mark.svg) printf "not-a-number\\n" ;;' \
+  '  *) exec "$MOCK_REAL_STAT" "$@" ;;' \
+  'esac' > "$mixed_stat_bin/stat"
+chmod +x "$mixed_stat_bin/stat"
+mixed_stat_status=0
+mixed_stat_output="$(MOCK_REAL_STAT="$(command -v stat)" PATH="$mixed_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" "$invalid_asset" 2>&1)" || mixed_stat_status=$?
+if [ "$mixed_stat_status" -ne 1 ]; then
+  printf 'expected validator to exit 1 for one malformed link count, got status %s\n' "$mixed_stat_status" >&2
+  exit 1
+fi
+
+mixed_stat_expected="invalid link count: $valid_asset (got: not-a-number)
+invalid asset filename: $invalid_asset (use lowercase kebab-case with one extension after a single dot)"
+if [ "$mixed_stat_output" != "$mixed_stat_expected" ]; then
+  printf 'expected the malformed link-count and invalid filename diagnostics only, got: %s\n' "$mixed_stat_output" >&2
+  exit 1
+fi
+
 touch "$hardlink_target"
 ln "$hardlink_target" "$hardlinked_asset"
 mkdir "$hardlinked_placeholder_directory"
