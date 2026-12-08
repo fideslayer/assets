@@ -1153,16 +1153,21 @@ if ! grep -Fqx '  contents: read' "$workflow_file"; then
   exit 1
 fi
 
+# Each step must be a whole line (a commented-out step does not count) and
+# must come after the previous one, so lint runs before validation.
+previous_step_line=0
 for expected_step in \
-  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1' \
-  'run: shellcheck scripts/validate-asset-conventions.sh scripts/test-validate-asset-conventions.sh' \
-  'run: bash scripts/validate-asset-conventions.sh' \
-  'run: bash scripts/test-validate-asset-conventions.sh'; do
-  if ! grep -Fq "$expected_step" "$workflow_file"; then
-    printf "expected asset-conventions workflow to include %s, got:\n%s\n" \
-      "$expected_step" "$(cat "$workflow_file")" >&2
+  '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1' \
+  '        run: shellcheck scripts/validate-asset-conventions.sh scripts/test-validate-asset-conventions.sh' \
+  '        run: bash scripts/validate-asset-conventions.sh' \
+  '        run: bash scripts/test-validate-asset-conventions.sh'; do
+  step_line="$(grep -Fnx "$expected_step" "$workflow_file" | head -n 1 | cut -d: -f1)"
+  if [ -z "$step_line" ] || [ "$step_line" -le "$previous_step_line" ]; then
+    printf "expected asset-conventions workflow to include %s as a whole line after line %s, got:\n%s\n" \
+      "$expected_step" "$previous_step_line" "$(cat "$workflow_file")" >&2
     exit 1
   fi
+  previous_step_line="$step_line"
 done
 
 if ! grep -Fqx '    timeout-minutes: 10' "$workflow_file"; then
