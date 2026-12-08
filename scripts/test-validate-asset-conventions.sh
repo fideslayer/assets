@@ -192,7 +192,7 @@ if [ "${literal_help_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: --help' <<<"$literal_help_output"; then
+if ! grep -Fq 'invalid asset filename: --help (' <<<"$literal_help_output"; then
   printf 'expected validator to treat --help as a literal path after the delimiter, got: %s\n' "$literal_help_output" >&2
   exit 1
 fi
@@ -203,7 +203,7 @@ if [ "${literal_short_help_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: -h' <<<"$literal_short_help_output"; then
+if ! grep -Fq 'invalid asset filename: -h (' <<<"$literal_short_help_output"; then
   printf 'expected validator to treat -h as a literal path after the delimiter, got: %s\n' "$literal_short_help_output" >&2
   exit 1
 fi
@@ -214,7 +214,7 @@ if [ "${literal_delimiter_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: --' <<<"$literal_delimiter_output"; then
+if ! grep -Fq 'invalid asset filename: -- (' <<<"$literal_delimiter_output"; then
   printf 'expected validator to treat a second -- as a literal path after the delimiter, got: %s\n' "$literal_delimiter_output" >&2
   exit 1
 fi
@@ -294,7 +294,7 @@ if [ "${space_parent_invalid_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $space_parent_invalid_asset" <<<"$space_parent_invalid_output"; then
+if ! grep -Fq "invalid asset filename: $space_parent_invalid_asset (" <<<"$space_parent_invalid_output"; then
   printf 'expected validator to report the spaced filename in a parent directory containing spaces, got: %s\n' "$space_parent_invalid_output" >&2
   exit 1
 fi
@@ -321,7 +321,7 @@ if [ "${newline_filename_status:-0}" -eq 0 ]; then
 fi
 
 # Unlike grep's newline-separated patterns, this requires the entire filename.
-if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset"* ]]; then
+if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset ("* ]]; then
   printf 'expected validator to preserve newline-containing filename diagnostics, got: %s\n' "$newline_filename_output" >&2
   exit 1
 fi
@@ -332,57 +332,32 @@ if [ "${carriage_return_filename_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset" <<<"$carriage_return_filename_output"; then
+if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset (" <<<"$carriage_return_filename_output"; then
   printf 'expected validator to preserve carriage-return-containing explicit filename diagnostics, got: %s\n' "$carriage_return_filename_output" >&2
   exit 1
 fi
 
-# The tab-containing case above is covered for default tracked-path discovery
-# (relative_tab_tracked_asset below) but was not exercised for an explicitly
-# supplied absolute path, unlike its newline and carriage-return siblings.
-tab_filename_output="$("$validator" "$tab_filename_asset" 2>&1)" || tab_filename_status=$?
-if [ "${tab_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a tab\n' >&2
-  exit 1
-fi
+# An explicit path with a tab, form feed, vertical tab or backspace must fail
+# with its full name, like the newline and carriage-return cases. The
+# tracked-path discovery case for a tab is further below
+# (relative_tab_tracked_asset).
+control_character_names=(tab "form feed" "vertical tab" backspace)
+control_character_assets=("$tab_filename_asset" "$form_feed_filename_asset" "$vertical_tab_filename_asset" "$backspace_filename_asset")
+for index in "${!control_character_assets[@]}"; do
+  control_character_name="${control_character_names[$index]}"
+  control_character_asset="${control_character_assets[$index]}"
+  control_character_status=0
+  control_character_output="$("$validator" "$control_character_asset" 2>&1)" || control_character_status=$?
+  if [ "$control_character_status" -eq 0 ]; then
+    printf 'expected validator to reject an explicitly supplied asset filename containing a %s\n' "$control_character_name" >&2
+    exit 1
+  fi
 
-if ! grep -Fq "invalid asset filename: $tab_filename_asset" <<<"$tab_filename_output"; then
-  printf 'expected validator to preserve tab-containing explicit filename diagnostics, got: %s\n' "$tab_filename_output" >&2
-  exit 1
-fi
-
-form_feed_filename_output="$("$validator" "$form_feed_filename_asset" 2>&1)" || form_feed_filename_status=$?
-if [ "${form_feed_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a form feed\n' >&2
-  exit 1
-fi
-
-if ! grep -Fq "invalid asset filename: $form_feed_filename_asset" <<<"$form_feed_filename_output"; then
-  printf 'expected validator to preserve form-feed-containing explicit filename diagnostics, got: %s\n' "$form_feed_filename_output" >&2
-  exit 1
-fi
-
-vertical_tab_filename_output="$("$validator" "$vertical_tab_filename_asset" 2>&1)" || vertical_tab_filename_status=$?
-if [ "${vertical_tab_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a vertical tab\n' >&2
-  exit 1
-fi
-
-if ! grep -Fq "invalid asset filename: $vertical_tab_filename_asset" <<<"$vertical_tab_filename_output"; then
-  printf 'expected validator to preserve vertical-tab-containing explicit filename diagnostics, got: %s\n' "$vertical_tab_filename_output" >&2
-  exit 1
-fi
-
-backspace_filename_output="$("$validator" "$backspace_filename_asset" 2>&1)" || backspace_filename_status=$?
-if [ "${backspace_filename_status:-0}" -eq 0 ]; then
-  printf 'expected validator to reject an explicitly supplied asset filename containing a backspace\n' >&2
-  exit 1
-fi
-
-if ! grep -Fq "invalid asset filename: $backspace_filename_asset" <<<"$backspace_filename_output"; then
-  printf 'expected validator to preserve backspace-containing explicit filename diagnostics, got: %s\n' "$backspace_filename_output" >&2
-  exit 1
-fi
+  if ! grep -Fq "invalid asset filename: $control_character_asset (" <<<"$control_character_output"; then
+    printf 'expected validator to preserve %s-containing explicit filename diagnostics, got: %s\n' "$control_character_name" "$control_character_output" >&2
+    exit 1
+  fi
+done
 
 unicode_filename_output="$("$validator" "$unicode_filename_asset" 2>&1)" || unicode_filename_status=$?
 if [ "${unicode_filename_status:-0}" -eq 0 ]; then
@@ -390,7 +365,7 @@ if [ "${unicode_filename_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_filename_output"; then
+if ! grep -Fq "invalid asset filename: $unicode_filename_asset (" <<<"$unicode_filename_output"; then
   printf 'expected validator to preserve Unicode filename diagnostics, got: %s\n' "$unicode_filename_output" >&2
   exit 1
 fi
@@ -459,7 +434,7 @@ if [ "${dash_prefixed_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: -fideslayer.svg' <<<"$dash_prefixed_output"; then
+if ! grep -Fq 'invalid asset filename: -fideslayer.svg (' <<<"$dash_prefixed_output"; then
   printf 'expected validator to report the dash-prefixed filename, got: %s\n' "$dash_prefixed_output" >&2
   exit 1
 fi
@@ -653,7 +628,7 @@ fi
 # The second, unrelated invalid asset must still be reached and reported,
 # proving the validator kept processing arguments after the fallback failure
 # instead of a `set -e` abort silently dropping the rest of the argument list.
-if ! grep -Fq "invalid asset filename: $invalid_asset" <<<"$unresolvable_parent_output"; then
+if ! grep -Fq "invalid asset filename: $invalid_asset (" <<<"$unresolvable_parent_output"; then
   printf 'expected validator to keep checking later asset paths after the unresolvable fallback parent directory, got: %s\n' "$unresolvable_parent_output" >&2
   exit 1
 fi
@@ -856,7 +831,7 @@ if [ "${foreign_locale_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $invalid_asset" <<<"$foreign_locale_output"; then
+if ! grep -Fq "invalid asset filename: $invalid_asset (" <<<"$foreign_locale_output"; then
   printf 'expected validator filename checks to be locale-independent, got: %s\n' "$foreign_locale_output" >&2
   exit 1
 fi
@@ -929,20 +904,30 @@ if [ "${nested_invalid_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an invalid nested tracked filename\n' >&2
   exit 1
 fi
-if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg' <<<"$nested_invalid_output"; then
+if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg (' <<<"$nested_invalid_output"; then
   printf 'expected validator to preserve the nested tracked filename diagnostic, got: %s\n' "$nested_invalid_output" >&2
   exit 1
 fi
 
 # A repository containing tracked placeholders is not the same as an empty
-# index: discovery must visit each .gitkeep without counting it as an asset.
+# index: the listing must hold each .gitkeep, and the validator must not count
+# them as assets.
 placeholder_repo="$temp_dir/placeholder-repository"
-mkdir -p "$placeholder_repo"/{brand,icons,illustrations,logos,social,exports}
+managed_directories=(brand icons illustrations logos social exports)
+mkdir -p "$placeholder_repo"
 git -C "$placeholder_repo" init --quiet
-for directory in brand icons illustrations logos social exports; do
+for directory in "${managed_directories[@]}"; do
+  mkdir "$placeholder_repo/$directory"
   touch "$placeholder_repo/$directory/.gitkeep"
 done
-git -C "$placeholder_repo" add brand icons illustrations logos social exports
+git -C "$placeholder_repo" add "${managed_directories[@]}"
+placeholder_listing="$(git -C "$placeholder_repo" ls-files -- "${managed_directories[@]}")"
+expected_placeholder_listing="$(printf '%s/.gitkeep\n' "${managed_directories[@]}" | LC_ALL=C sort)"
+if [ "$placeholder_listing" != "$expected_placeholder_listing" ]; then
+  printf 'expected the placeholder repository to track one .gitkeep per managed directory, got: %s\n' "$placeholder_listing" >&2
+  exit 1
+fi
+
 placeholder_default_output="$(cd "$placeholder_repo" && "$validator")"
 if [ "$placeholder_default_output" != 'asset filename conventions passed (0 files checked)' ]; then
   printf 'expected validator to exclude tracked placeholders from the asset count, got: %s\n' "$placeholder_default_output" >&2
@@ -979,11 +964,13 @@ fi
 mkdir "$default_repo/logos-archive"
 touch "$default_repo/Invalid Root.svg" "$default_repo/logos-archive/Invalid Archive.svg"
 git -C "$default_repo" add -- "Invalid Root.svg" "logos-archive/Invalid Archive.svg"
-unmanaged_output="$(cd "$default_repo" && "$validator")"
-if [ "$unmanaged_output" != "asset filename conventions passed (6 files checked)" ]; then
+# The assignment sits in the if condition so set -e does not abort before the message.
+if ! unmanaged_output="$(cd "$default_repo" && "$validator" 2>&1)" || [ "$unmanaged_output" != "asset filename conventions passed (6 files checked)" ]; then
   printf "expected validator to ignore tracked files outside managed directories, got: %s\n" "$unmanaged_output" >&2
   exit 1
 fi
+# Untrack the invalid fixtures so later default-discovery cases do not see them.
+git -C "$default_repo" rm --quiet --cached -- "Invalid Root.svg" "logos-archive/Invalid Archive.svg"
 
 # A tracked asset remains in the index after an unstaged deletion. Default
 # discovery must report the missing file instead of silently skipping it.
@@ -1056,7 +1043,7 @@ if [ "${whitespace_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: logos/FidesLayer tracked.svg" <<<"$whitespace_output"; then
+if ! grep -Fq "invalid asset filename: logos/FidesLayer tracked.svg (" <<<"$whitespace_output"; then
   printf "expected validator to preserve whitespace in the tracked filename diagnostic, got: %s\n" "$whitespace_output" >&2
   exit 1
 fi
@@ -1073,7 +1060,7 @@ fi
 
 relative_newline_tracked_asset="logos/fideslayer
 newline.svg"
-if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset"* ]]; then
+if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset ("* ]]; then
   printf "expected validator to preserve the newline-containing tracked filename diagnostic, got: %s\n" "$default_newline_output" >&2
   exit 1
 fi
@@ -1088,7 +1075,7 @@ if [ "${default_carriage_return_status:-0}" -eq 0 ]; then
 fi
 
 relative_carriage_return_tracked_asset="logos/fideslayer"$'\r'"mark.svg"
-if ! grep -Fq "invalid asset filename: $relative_carriage_return_tracked_asset" <<<"$default_carriage_return_output"; then
+if ! grep -Fq "invalid asset filename: $relative_carriage_return_tracked_asset (" <<<"$default_carriage_return_output"; then
   printf "expected validator to preserve the carriage-return-containing tracked filename diagnostic, got: %s\n" "$default_carriage_return_output" >&2
   exit 1
 fi
@@ -1103,7 +1090,7 @@ if [ "${default_tab_status:-0}" -eq 0 ]; then
 fi
 
 relative_tab_tracked_asset="logos/fideslayer"$'\t'"mark.svg"
-if ! grep -Fq "invalid asset filename: $relative_tab_tracked_asset" <<<"$default_tab_output"; then
+if ! grep -Fq "invalid asset filename: $relative_tab_tracked_asset (" <<<"$default_tab_output"; then
   printf "expected validator to preserve the tab-containing tracked filename diagnostic, got: %s\n" "$default_tab_output" >&2
   exit 1
 fi
@@ -1119,7 +1106,7 @@ if [ "${default_dash_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: logos/-fideslayer.svg" <<<"$default_dash_output"; then
+if ! grep -Fq "invalid asset filename: logos/-fideslayer.svg (" <<<"$default_dash_output"; then
   printf "expected validator to preserve the dash-prefixed tracked filename diagnostic, got: %s\n" "$default_dash_output" >&2
   exit 1
 fi
@@ -1150,7 +1137,7 @@ if [ "${default_hidden_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg" <<<"$default_hidden_output"; then
+if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg (" <<<"$default_hidden_output"; then
   printf "expected validator to preserve the hidden tracked filename diagnostic, got: %s\n" "$default_hidden_output" >&2
   exit 1
 fi
@@ -1182,8 +1169,11 @@ for expected_step in \
   previous_step_line="$step_line"
 done
 
-if ! grep -Fqx '    timeout-minutes: 10' "$workflow_file"; then
-  printf "expected asset-conventions workflow to keep the ten-minute job timeout, got:\n%s\n" \
+# The job needs a timeout so a hung suite cannot run for the six-hour default.
+# The suite takes about 30 seconds, so any value up to 15 minutes keeps ample
+# headroom; the exact value can be tuned in the workflow alone.
+if ! grep -Eqx '    timeout-minutes: ([1-9]|1[0-5])' "$workflow_file"; then
+  printf "expected asset-conventions workflow to set a job timeout of at most 15 minutes, got:\n%s\n" \
     "$(cat "$workflow_file")" >&2
   exit 1
 fi

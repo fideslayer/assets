@@ -1,9 +1,13 @@
 """Tests for scripts/validate-assets.py."""
 
+import contextlib
 import importlib.util
+import io
+import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("validate_assets", Path(__file__).with_name("validate-assets.py"))
@@ -76,6 +80,52 @@ class ValidateAssetsTest(unittest.TestCase):
         (root / "logos" / "a.svg").mkdir()
         errors = validate_assets.validate(root)
         self.assertEqual(len(errors), 1)
+
+    def test_doctype_text_in_comment_or_cdata_is_allowed(self):
+        root = self.repo({
+            "logos/comment.svg": "<svg><!-- <!DOCTYPE and <!ENTITY are refused only as declarations --></svg>",
+            "logos/cdata.svg": "<svg><style><![CDATA[ <!DOCTYPE x> ]]></style></svg>",
+        })
+        self.assertEqual(validate_assets.validate(root), [])
+
+    def test_unbound_namespace_prefix_is_reported(self):
+        root = self.repo({"logos/a.svg": '<svg xmlns="http://www.w3.org/2000/svg"><use xlink:href="#a"/></svg>'})
+        self.assertEqual(len(validate_assets.validate(root)), 1)
+
+    def test_symlink_is_reported(self):
+        root = self.repo({"logos/real.svg": GOOD_SVG})
+        (root / "logos" / "link.svg").symlink_to("real.svg")
+        subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+        errors = validate_assets.validate(root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("symlink", errors[0])
+
+    def test_oversized_svg_is_reported(self):
+        root = self.repo({"logos/big.svg": "<svg>" + " " * validate_assets.MAX_SVG_BYTES + "</svg>"})
+        errors = validate_assets.validate(root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("larger than", errors[0])
+
+    def test_main_from_a_subfolder_uses_the_repo_root(self):
+        root = self.repo({"logos/Bad.svg": GOOD_SVG})
+        previous = os.getcwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(root / "logos")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(validate_assets.main(), 1)
+        self.assertIn("Bad.svg", stderr.getvalue())
+
+    def test_git_failure_prints_a_message_not_a_traceback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            previous = os.getcwd()
+            self.addCleanup(os.chdir, previous)
+            os.chdir(tmp)
+            # Hide any repository the environment points git at, such as a hook's GIT_DIR.
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env["GIT_CEILING_DIRECTORIES"] = str(Path(tmp).parent)
+            with mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(validate_assets.main(), 1)
+        self.assertIn("could not list tracked files", stderr.getvalue())
 
 
 if __name__ == "__main__":
