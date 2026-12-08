@@ -584,7 +584,7 @@ if [ "$no_inode_distinct_output" != 'asset filename conventions passed (2 files 
 fi
 
 # Non-adjacent repeats must also dedupe through the resolved-path fallback key.
-no_inode_non_adjacent_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" "$valid_asset")"
+no_inode_non_adjacent_output="$(PATH="$no_inode_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" "$temp_dir/./fideslayer-mark.svg")"
 if [ "$no_inode_non_adjacent_output" != 'asset filename conventions passed (2 files checked)' ]; then
   printf 'expected validator to deduplicate non-adjacent repeated paths via the resolved-path fallback, got: %s\n' "$no_inode_non_adjacent_output" >&2
   exit 1
