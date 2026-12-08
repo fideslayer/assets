@@ -337,9 +337,9 @@ if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset" <<<"$car
   exit 1
 fi
 
-# The tab-containing case above is covered for default tracked-path discovery
-# (relative_tab_tracked_asset below) but was not exercised for an explicitly
-# supplied absolute path, unlike its newline and carriage-return siblings.
+# An explicit path with a tab must fail with its full name, like the newline
+# and carriage-return cases. The tracked-path discovery case for a tab is
+# further below (relative_tab_tracked_asset).
 tab_filename_output="$("$validator" "$tab_filename_asset" 2>&1)" || tab_filename_status=$?
 if [ "${tab_filename_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an explicitly supplied asset filename containing a tab\n' >&2
