@@ -898,14 +898,24 @@ if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg (' <<<"$ne
 fi
 
 # A repository containing tracked placeholders is not the same as an empty
-# index: discovery must visit each .gitkeep without counting it as an asset.
+# index: the listing must hold each .gitkeep, and the validator must not count
+# them as assets.
 placeholder_repo="$temp_dir/placeholder-repository"
-mkdir -p "$placeholder_repo"/{brand,icons,illustrations,logos,social,exports}
+managed_directories=(brand icons illustrations logos social exports)
+mkdir -p "$placeholder_repo"
 git -C "$placeholder_repo" init --quiet
-for directory in brand icons illustrations logos social exports; do
+for directory in "${managed_directories[@]}"; do
+  mkdir "$placeholder_repo/$directory"
   touch "$placeholder_repo/$directory/.gitkeep"
 done
-git -C "$placeholder_repo" add brand icons illustrations logos social exports
+git -C "$placeholder_repo" add "${managed_directories[@]}"
+placeholder_listing="$(git -C "$placeholder_repo" ls-files -- "${managed_directories[@]}")"
+expected_placeholder_listing="$(printf '%s/.gitkeep\n' "${managed_directories[@]}" | LC_ALL=C sort)"
+if [ "$placeholder_listing" != "$expected_placeholder_listing" ]; then
+  printf 'expected the placeholder repository to track one .gitkeep per managed directory, got: %s\n' "$placeholder_listing" >&2
+  exit 1
+fi
+
 placeholder_default_output="$(cd "$placeholder_repo" && "$validator")"
 if [ "$placeholder_default_output" != 'asset filename conventions passed (0 files checked)' ]; then
   printf 'expected validator to exclude tracked placeholders from the asset count, got: %s\n' "$placeholder_default_output" >&2
