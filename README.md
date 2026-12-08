@@ -14,7 +14,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
 ## Asset conventions
 
 - Keep editable/source files alongside their exported formats where practical.
-- Use lowercase kebab-case filenames with one lowercase extension, separated by a single dot. Letters and digits are allowed in the name and the extension, for example `mp4`. The validator skips `.gitkeep` files.
+- Use lowercase kebab-case filenames with one lowercase extension, separated by a single dot. Letters and digits are allowed in the name and the extension, for example `fideslayer-mark-2.svg` or `mp4`. Folder names under the managed directories are lowercase kebab-case too. The filename check of `scripts/validate-asset-conventions.sh` skips `.gitkeep` files; its other checks, such as the hard-link check, still apply to them.
 - Include dimensions in filenames when an asset has a fixed output size, for example `fideslayer-og-1200x630.png`.
 - Prefer SVG for logos and icons; use PNG or WebP for raster artwork and social exports.
 - Do not commit secrets, customer data, or assets that are not cleared for FidesLayer use.
