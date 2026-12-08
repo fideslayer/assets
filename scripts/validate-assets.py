@@ -73,7 +73,7 @@ def validate(repo: Path) -> list[str]:
         *parents, name = path.parts[1:]
         # ascii() escapes control characters so a hostile filename cannot forge log lines.
         if not all(KEBAB_CASE.fullmatch(part) for part in parents) or not FILENAME.fullmatch(name):
-            errors.append(f"filename is not lowercase kebab-case with one extension: {ascii(str(path))}")
+            errors.append(f"filename is not lowercase kebab-case with one extension after a single dot: {ascii(str(path))}")
         if (repo / path).is_symlink():
             errors.append(f"asset must not be a symlink: {ascii(str(path))}")
             continue
