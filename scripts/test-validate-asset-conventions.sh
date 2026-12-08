@@ -1152,7 +1152,7 @@ if ! grep -Fqx '  contents: read' "$workflow_file"; then
 fi
 
 for expected_step in \
-  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7' \
+  'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1' \
   'run: shellcheck scripts/validate-asset-conventions.sh scripts/test-validate-asset-conventions.sh' \
   'run: bash scripts/validate-asset-conventions.sh' \
   'run: bash scripts/test-validate-asset-conventions.sh'; do
@@ -1185,10 +1185,16 @@ fi
 # like the other raster formats so Git never attempts LF normalization on
 # their bytes. Inspect effective attributes so a later rule overriding the
 # binary macro cannot silently re-enable text normalization or text merging.
-favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico)"
+if ! favicon_attributes="$(git -C "$repo_root" check-attr diff merge text -- icons/favicon.ico icons/nested/favicon.ico)"; then
+  printf "expected git check-attr to read effective .ico attributes, got: %s\n" "$favicon_attributes" >&2
+  exit 1
+fi
 expected_favicon_attributes='icons/favicon.ico: diff: unset
 icons/favicon.ico: merge: unset
-icons/favicon.ico: text: unset'
+icons/favicon.ico: text: unset
+icons/nested/favicon.ico: diff: unset
+icons/nested/favicon.ico: merge: unset
+icons/nested/favicon.ico: text: unset'
 if [ "$favicon_attributes" != "$expected_favicon_attributes" ]; then
   printf "expected effective .ico attributes to disable diff, merge, and text, got:\n%s\n" "$favicon_attributes" >&2
   exit 1
