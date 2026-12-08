@@ -1161,7 +1161,7 @@ for expected_step in \
   '        run: shellcheck scripts/validate-asset-conventions.sh scripts/test-validate-asset-conventions.sh' \
   '        run: bash scripts/validate-asset-conventions.sh' \
   '        run: bash scripts/test-validate-asset-conventions.sh'; do
-  step_line="$(grep -Fnx "$expected_step" "$workflow_file" | head -n 1 | cut -d: -f1)"
+  step_line="$(grep -Fnx "$expected_step" "$workflow_file" | head -n 1 | cut -d: -f1 || true)"
   if [ -z "$step_line" ] || [ "$step_line" -le "$previous_step_line" ]; then
     printf "expected asset-conventions workflow to include %s as a whole line after line %s, got:\n%s\n" \
       "$expected_step" "$previous_step_line" "$(cat "$workflow_file")" >&2
