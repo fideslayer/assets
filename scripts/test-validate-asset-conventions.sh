@@ -192,7 +192,7 @@ if [ "${literal_help_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: --help' <<<"$literal_help_output"; then
+if ! grep -Fq 'invalid asset filename: --help (' <<<"$literal_help_output"; then
   printf 'expected validator to treat --help as a literal path after the delimiter, got: %s\n' "$literal_help_output" >&2
   exit 1
 fi
@@ -203,7 +203,7 @@ if [ "${literal_short_help_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: -h' <<<"$literal_short_help_output"; then
+if ! grep -Fq 'invalid asset filename: -h (' <<<"$literal_short_help_output"; then
   printf 'expected validator to treat -h as a literal path after the delimiter, got: %s\n' "$literal_short_help_output" >&2
   exit 1
 fi
@@ -214,7 +214,7 @@ if [ "${literal_delimiter_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: --' <<<"$literal_delimiter_output"; then
+if ! grep -Fq 'invalid asset filename: -- (' <<<"$literal_delimiter_output"; then
   printf 'expected validator to treat a second -- as a literal path after the delimiter, got: %s\n' "$literal_delimiter_output" >&2
   exit 1
 fi
@@ -294,7 +294,7 @@ if [ "${space_parent_invalid_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $space_parent_invalid_asset" <<<"$space_parent_invalid_output"; then
+if ! grep -Fq "invalid asset filename: $space_parent_invalid_asset (" <<<"$space_parent_invalid_output"; then
   printf 'expected validator to report the spaced filename in a parent directory containing spaces, got: %s\n' "$space_parent_invalid_output" >&2
   exit 1
 fi
@@ -321,7 +321,7 @@ if [ "${newline_filename_status:-0}" -eq 0 ]; then
 fi
 
 # Unlike grep's newline-separated patterns, this requires the entire filename.
-if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset"* ]]; then
+if [[ "$newline_filename_output" != *"invalid asset filename: $newline_filename_asset ("* ]]; then
   printf 'expected validator to preserve newline-containing filename diagnostics, got: %s\n' "$newline_filename_output" >&2
   exit 1
 fi
@@ -332,7 +332,7 @@ if [ "${carriage_return_filename_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset" <<<"$carriage_return_filename_output"; then
+if ! grep -Fq "invalid asset filename: $carriage_return_filename_asset (" <<<"$carriage_return_filename_output"; then
   printf 'expected validator to preserve carriage-return-containing explicit filename diagnostics, got: %s\n' "$carriage_return_filename_output" >&2
   exit 1
 fi
@@ -353,7 +353,7 @@ for index in "${!control_character_assets[@]}"; do
     exit 1
   fi
 
-  if ! grep -Fq "invalid asset filename: $control_character_asset" <<<"$control_character_output"; then
+  if ! grep -Fq "invalid asset filename: $control_character_asset (" <<<"$control_character_output"; then
     printf 'expected validator to preserve %s-containing explicit filename diagnostics, got: %s\n' "$control_character_name" "$control_character_output" >&2
     exit 1
   fi
@@ -365,7 +365,7 @@ if [ "${unicode_filename_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $unicode_filename_asset" <<<"$unicode_filename_output"; then
+if ! grep -Fq "invalid asset filename: $unicode_filename_asset (" <<<"$unicode_filename_output"; then
   printf 'expected validator to preserve Unicode filename diagnostics, got: %s\n' "$unicode_filename_output" >&2
   exit 1
 fi
@@ -434,7 +434,7 @@ if [ "${dash_prefixed_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq 'invalid asset filename: -fideslayer.svg' <<<"$dash_prefixed_output"; then
+if ! grep -Fq 'invalid asset filename: -fideslayer.svg (' <<<"$dash_prefixed_output"; then
   printf 'expected validator to report the dash-prefixed filename, got: %s\n' "$dash_prefixed_output" >&2
   exit 1
 fi
@@ -628,7 +628,7 @@ fi
 # The second, unrelated invalid asset must still be reached and reported,
 # proving the validator kept processing arguments after the fallback failure
 # instead of a `set -e` abort silently dropping the rest of the argument list.
-if ! grep -Fq "invalid asset filename: $invalid_asset" <<<"$unresolvable_parent_output"; then
+if ! grep -Fq "invalid asset filename: $invalid_asset (" <<<"$unresolvable_parent_output"; then
   printf 'expected validator to keep checking later asset paths after the unresolvable fallback parent directory, got: %s\n' "$unresolvable_parent_output" >&2
   exit 1
 fi
@@ -819,7 +819,7 @@ if [ "${foreign_locale_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: $invalid_asset" <<<"$foreign_locale_output"; then
+if ! grep -Fq "invalid asset filename: $invalid_asset (" <<<"$foreign_locale_output"; then
   printf 'expected validator filename checks to be locale-independent, got: %s\n' "$foreign_locale_output" >&2
   exit 1
 fi
@@ -892,7 +892,7 @@ if [ "${nested_invalid_status:-0}" -eq 0 ]; then
   printf 'expected validator to reject an invalid nested tracked filename\n' >&2
   exit 1
 fi
-if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg' <<<"$nested_invalid_output"; then
+if ! grep -Fq 'invalid asset filename: logos/product/dark/Invalid.svg (' <<<"$nested_invalid_output"; then
   printf 'expected validator to preserve the nested tracked filename diagnostic, got: %s\n' "$nested_invalid_output" >&2
   exit 1
 fi
@@ -1021,7 +1021,7 @@ if [ "${whitespace_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: logos/FidesLayer tracked.svg" <<<"$whitespace_output"; then
+if ! grep -Fq "invalid asset filename: logos/FidesLayer tracked.svg (" <<<"$whitespace_output"; then
   printf "expected validator to preserve whitespace in the tracked filename diagnostic, got: %s\n" "$whitespace_output" >&2
   exit 1
 fi
@@ -1038,7 +1038,7 @@ fi
 
 relative_newline_tracked_asset="logos/fideslayer
 newline.svg"
-if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset"* ]]; then
+if [[ "$default_newline_output" != *"invalid asset filename: $relative_newline_tracked_asset ("* ]]; then
   printf "expected validator to preserve the newline-containing tracked filename diagnostic, got: %s\n" "$default_newline_output" >&2
   exit 1
 fi
@@ -1053,7 +1053,7 @@ if [ "${default_carriage_return_status:-0}" -eq 0 ]; then
 fi
 
 relative_carriage_return_tracked_asset="logos/fideslayer"$'\r'"mark.svg"
-if ! grep -Fq "invalid asset filename: $relative_carriage_return_tracked_asset" <<<"$default_carriage_return_output"; then
+if ! grep -Fq "invalid asset filename: $relative_carriage_return_tracked_asset (" <<<"$default_carriage_return_output"; then
   printf "expected validator to preserve the carriage-return-containing tracked filename diagnostic, got: %s\n" "$default_carriage_return_output" >&2
   exit 1
 fi
@@ -1068,7 +1068,7 @@ if [ "${default_tab_status:-0}" -eq 0 ]; then
 fi
 
 relative_tab_tracked_asset="logos/fideslayer"$'\t'"mark.svg"
-if ! grep -Fq "invalid asset filename: $relative_tab_tracked_asset" <<<"$default_tab_output"; then
+if ! grep -Fq "invalid asset filename: $relative_tab_tracked_asset (" <<<"$default_tab_output"; then
   printf "expected validator to preserve the tab-containing tracked filename diagnostic, got: %s\n" "$default_tab_output" >&2
   exit 1
 fi
@@ -1084,7 +1084,7 @@ if [ "${default_dash_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: logos/-fideslayer.svg" <<<"$default_dash_output"; then
+if ! grep -Fq "invalid asset filename: logos/-fideslayer.svg (" <<<"$default_dash_output"; then
   printf "expected validator to preserve the dash-prefixed tracked filename diagnostic, got: %s\n" "$default_dash_output" >&2
   exit 1
 fi
@@ -1115,7 +1115,7 @@ if [ "${default_hidden_status:-0}" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg" <<<"$default_hidden_output"; then
+if ! grep -Fq "invalid asset filename: logos/.fideslayer.svg (" <<<"$default_hidden_output"; then
   printf "expected validator to preserve the hidden tracked filename diagnostic, got: %s\n" "$default_hidden_output" >&2
   exit 1
 fi
