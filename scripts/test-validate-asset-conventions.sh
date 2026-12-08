@@ -450,17 +450,27 @@ if ! grep -Fq 'expected at least one asset path after --' <<<"$delimiter_only_ou
   exit 1
 fi
 
-# An empty expanded argument is still an explicit path, not default discovery.
-empty_path_output="$("$validator" '' 2>&1)" || empty_path_status=$?
-if [ "${empty_path_status:-0}" -ne 1 ]; then
-  printf 'expected validator to reject an empty explicit path with status 1\n' >&2
-  exit 1
-fi
+# An empty expanded argument is still an explicit path, not default discovery,
+# with or without the -- delimiter. The empty path leaves two spaces in the
+# diagnostic, so match the stable prefix and suffix, not the exact text.
+empty_path_forms=("" "--")
+for empty_path_form in "${empty_path_forms[@]}"; do
+  empty_path_status=0
+  if [ -n "$empty_path_form" ]; then
+    empty_path_output="$("$validator" "$empty_path_form" '' 2>&1)" || empty_path_status=$?
+  else
+    empty_path_output="$("$validator" '' 2>&1)" || empty_path_status=$?
+  fi
+  if [ "$empty_path_status" -ne 1 ]; then
+    printf 'expected validator to reject an empty explicit path (form: %s) with status 1\n' "${empty_path_form:-plain}" >&2
+    exit 1
+  fi
 
-if [ "$empty_path_output" != 'invalid asset path:  (expected a regular file)' ]; then
-  printf 'expected validator to report the empty explicit path, got: %s\n' "$empty_path_output" >&2
-  exit 1
-fi
+  if [[ "$empty_path_output" != 'invalid asset path: '*' (expected a regular file)' ]]; then
+    printf 'expected validator to report the empty explicit path (form: %s), got: %s\n' "${empty_path_form:-plain}" "$empty_path_output" >&2
+    exit 1
+  fi
+done
 
 placeholder_only_output="$("$validator" "$placeholder_asset")"
 if [ "$placeholder_only_output" != 'asset filename conventions passed (0 files checked)' ]; then
