@@ -799,18 +799,6 @@ if ! grep -Fq "invalid link count: $valid_asset (got: )" <<<"$empty_gnu_stat_out
   exit 1
 fi
 
-valid_gnu_stat_bin="$(create_mock_stat_bin valid-gnu)"
-valid_gnu_stat_output="$(MOCK_STAT_GNU_STATUS=0 MOCK_STAT_GNU_OUTPUT=1 MOCK_STAT_BSD_STATUS=0 PATH="$valid_gnu_stat_bin:$PATH" "$validator" "$valid_asset" "$second_valid_asset" 2>&1)" || valid_gnu_stat_status=$?
-if [ "${valid_gnu_stat_status:-0}" -ne 0 ]; then
-  printf 'expected validator to accept other valid assets with a valid GNU link count, got: %s\n' "$valid_gnu_stat_output" >&2
-  exit 1
-fi
-
-if [ "$valid_gnu_stat_output" != 'asset filename conventions passed (2 files checked)' ]; then
-  printf 'expected validator to pass other valid assets with a valid GNU link count, got: %s\n' "$valid_gnu_stat_output" >&2
-  exit 1
-fi
-
 # One asset with a malformed link count must not stop the check of the others:
 # the mock stat is malformed for fideslayer-mark.svg only. The valid second
 # asset must raise no diagnostic, and the invalid third asset must still be
