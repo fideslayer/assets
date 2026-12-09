@@ -15,6 +15,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
   - `fideslayer-favicon.svg` — the Small mark cropped to its cells; it follows the light or dark color scheme
   - `fideslayer-favicon.ico` (16, 32 and 48 px), `fideslayer-favicon-16x16.png`, `fideslayer-favicon-32x32.png` — fallbacks for browsers without SVG favicons
   - `fideslayer-apple-touch-icon-180x180.png` — the mark on white, for iOS home screens
+  - `email/` — 48x48 PNG icons for HTML email, because email clients do not render SVG: `fideslayer-mark-small-48x48.png` and `fideslayer-mark-small-reversed-48x48.png` (the Small mark for light and dark backgrounds), and `fideslayer-arrow-right-ink-48x48.png` and `fideslayer-arrow-right-white-48x48.png` (the right arrow in ink and in white). Copied from web `public/email/`, which the passwordless email loads
 - `illustrations/` — product and marketing illustrations. The Honeycomb mark, cracked, with honey leaking; for error screens (404, error fallback). Scales from 120 px; use 360 to 400 px on full screens.
   - `fideslayer-broken-honeycomb.svg` — the broken honeycomb in `#111111` and `#B45309`, for light backgrounds
   - `fideslayer-broken-honeycomb-reversed.svg` — the broken honeycomb in `#F5F5F5` and `#FBBF24`, for dark backgrounds
