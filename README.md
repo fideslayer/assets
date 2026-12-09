@@ -5,8 +5,16 @@ Canonical source for FidesLayer brand and product assets used across the web app
 ## Directory layout
 
 - `brand/` — brand guidelines, colors, typography, and usage references
-- `logos/` — primary, monochrome, reversed, and product-mark logos; currently includes `fideslayer-placeholder.svg` for integration scaffolding
+- `logos/` — primary, monochrome, reversed, and product-mark logos. The FidesLayer mark is the Honeycomb: five hexagon cells, one filled (the verified one), in one color. A logo never includes text; put the name beside the mark as plain text where needed.
+  - `fideslayer-mark.svg` — the mark in `#111111`, for light backgrounds
+  - `fideslayer-mark-reversed.svg` — the mark in `#FFFFFF`, for dark backgrounds
+  - `fideslayer-mark-currentcolor.svg` — the mark in `currentColor`, for themeable UI (inline SVG or a CSS mask)
+  - `fideslayer-mark-small.svg`, `fideslayer-mark-small-reversed.svg`, `fideslayer-mark-small-currentcolor.svg` — the Small mark: double line weight, outlined fills and a gap around the filled cell, so it reads at 16 to 32 px. Use it for favicons and header marks up to 32 px; use the regular mark from 48 px up
+  - `fideslayer-placeholder.svg` — the old placeholder icon; do not use it in new work
 - `icons/` — UI and app icons, including favicon exports
+  - `fideslayer-favicon.svg` — the Small mark cropped to its cells; it follows the light or dark color scheme
+  - `fideslayer-favicon.ico` (16, 32 and 48 px), `fideslayer-favicon-16x16.png`, `fideslayer-favicon-32x32.png` — fallbacks for browsers without SVG favicons
+  - `fideslayer-apple-touch-icon-180x180.png` — the mark on white, for iOS home screens
 - `illustrations/` — product and marketing illustrations
 - `social/` — Open Graph, social, and presentation exports
 - `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions. The `.mp4` files are stored in Git LFS (see `.gitattributes`): install Git LFS and run `git lfs install` before you clone (in an existing clone, run `git lfs pull` once), and use `lfs: true` when a CI job checks out this repository and reads the videos
