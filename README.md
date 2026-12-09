@@ -15,7 +15,9 @@ Canonical source for FidesLayer brand and product assets used across the web app
   - `fideslayer-favicon.svg` — the Small mark cropped to its cells; it follows the light or dark color scheme
   - `fideslayer-favicon.ico` (16, 32 and 48 px), `fideslayer-favicon-16x16.png`, `fideslayer-favicon-32x32.png` — fallbacks for browsers without SVG favicons
   - `fideslayer-apple-touch-icon-180x180.png` — the mark on white, for iOS home screens
-- `illustrations/` — product and marketing illustrations
+- `illustrations/` — product and marketing illustrations. The Honeycomb mark, cracked, with honey leaking; for error screens (404, error fallback). Scales from 120 px; use 360 to 400 px on full screens.
+  - `fideslayer-broken-honeycomb.svg` — the broken honeycomb in `#111111` and `#B45309`, for light backgrounds
+  - `fideslayer-broken-honeycomb-reversed.svg` — the broken honeycomb in `#F5F5F5` and `#FBBF24`, for dark backgrounds
 - `social/` — Open Graph, social, and presentation exports
 - `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions. The `.mp4` files are stored in Git LFS (see `.gitattributes`): install Git LFS and run `git lfs install` before you clone (in an existing clone, run `git lfs pull` once), and use `lfs: true` when a CI job checks out this repository and reads the videos
 
