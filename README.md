@@ -5,7 +5,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
 ## Directory layout
 
 - `brand/` — brand guidelines, colors, typography, and usage references
-- `logos/` — primary, monochrome, reversed, and product-mark logos; currently includes `fideslayer-placeholder.svg` for integration scaffolding
+- `logos/` — primary, monochrome, reversed, and product-mark logos. `fideslayer-mark-small.svg` (ink on light) and `fideslayer-mark-small-reversed.svg` (light on dark) are the owner-approved honeycomb mark, Small size for 32 px and below, exported from Figma. `fideslayer-placeholder.svg` remains for integration scaffolding
 - `icons/` — UI and app icons, including favicon exports
 - `illustrations/` — product and marketing illustrations
 - `social/` — Open Graph, social, and presentation exports
