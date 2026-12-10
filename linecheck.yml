@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tupe12334/linecheck/main/schema/linecheck.schema.json
+
+# Per-file line limits, enforced in CI by .github/workflows/linecheck.yml.
+# Default: warn above 200 lines, fail above 400 (linecheck's --default preset).
+# The first matching rule wins.
+rules:
+  # Already 1267 lines when linecheck was adopted. The cap stops unbounded
+  # growth. Split the tests by validation area, then lower this cap.
+  - pattern: "scripts/test-validate-asset-conventions.sh"
+    warn: 400
+    error: 1350
+    error_message: "Split these tests by validation area, then lower its cap in linecheck.yml"
+  - pattern: "**/*"
+    warn: 200
+    warn_message: "Getting long; consider splitting this file"
+    error: 400
+    error_message: "Too large to review easily; split this file"

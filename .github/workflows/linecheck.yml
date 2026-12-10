@@ -1,0 +1,35 @@
+name: linecheck
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LINECHECK_VERSION: v1.2.2
+      LINECHECK_TARGET: x86_64-unknown-linux-gnu
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # The org's Actions policy blocks third-party actions, so install the pinned release binary.
+      - name: Install linecheck
+        run: |
+          archive="linecheck-${LINECHECK_VERSION}-${LINECHECK_TARGET}.tar.gz"
+          base="https://github.com/tupe12334/linecheck/releases/download/${LINECHECK_VERSION}/${archive}"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base"
+          curl -fsSLO "$base.sha256"
+          sha256sum -c "$archive.sha256"
+          tar xzf "$archive"
+          echo "$RUNNER_TEMP/linecheck-${LINECHECK_VERSION}-${LINECHECK_TARGET}" >> "$GITHUB_PATH"
+      - name: Check per-file line limits
+        run: linecheck .
