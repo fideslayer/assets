@@ -1,0 +1,150 @@
+WEBVTT
+
+1
+00:00:02.900 --> 00:00:07.200
+FidesLayer checks each pull request before it merges.
+
+2
+00:00:07.300 --> 00:00:10.150
+An agent runs your flows.
+
+3
+00:00:10.250 --> 00:00:15.125
+Then FidesLayer posts a check named validation on the commit.
+
+4
+00:00:15.225 --> 00:00:19.525
+When the check turns green, the change is approved.
+
+5
+00:00:19.625 --> 00:00:26.800
+You need a FidesLayer account, a GitHub organization, and an agent that can run your tests.
+
+6
+00:00:26.900 --> 00:00:29.550
+Here is how to set it up.
+
+7
+00:00:33.550 --> 00:00:37.225
+First, sign in to the FidesLayer web app.
+
+8
+00:00:37.325 --> 00:00:41.300
+A System is the product that you want to protect.
+
+9
+00:00:41.400 --> 00:00:45.750
+It groups the flows that describe how the product works.
+
+10
+00:00:45.850 --> 00:00:51.250
+Open the home page, click Create system, type a name, and create it.
+
+11
+00:00:51.350 --> 00:00:56.975
+This demo runs on a local copy of FidesLayer, with sign in stubbed.
+
+12
+00:01:00.975 --> 00:01:05.075
+Next, open the FidesLayer App page on GitHub.
+
+13
+00:01:05.175 --> 00:01:08.800
+Sign in to GitHub, and click Install.
+
+14
+00:01:08.900 --> 00:01:11.650
+Choose your organization.
+
+15
+00:01:11.750 --> 00:01:18.575
+Then select Only select repositories, and pick the repository that you want to gate.
+
+16
+00:01:18.675 --> 00:01:23.100
+Install the App on that repository, and no other.
+
+17
+00:01:27.100 --> 00:01:30.725
+Now link the repository to your System.
+
+18
+00:01:30.825 --> 00:01:37.075
+First, read the numeric id of the repository with the GitHub command line.
+
+19
+00:01:37.175 --> 00:01:41.225
+Then send the id to FidesLayer in one request.
+
+20
+00:01:41.325 --> 00:01:45.500
+Read the link back to confirm that FidesLayer saved it.
+
+21
+00:01:45.600 --> 00:01:50.300
+A System links to exactly one GitHub repository.
+
+22
+00:01:54.300 --> 00:01:59.225
+Your agent works with FidesLayer through the M C P server.
+
+23
+00:01:59.325 --> 00:02:02.550
+Add the server address to your client.
+
+24
+00:02:02.650 --> 00:02:08.325
+The server asks for sign in, and the client shows the access it needs.
+
+25
+00:02:08.425 --> 00:02:13.250
+Review that access, and approve only what the task needs.
+
+26
+00:02:13.350 --> 00:02:17.725
+The documentation server is a separate connection.
+
+27
+00:02:17.825 --> 00:02:20.775
+It is public, and read only.
+
+28
+00:02:24.775 --> 00:02:27.525
+Now the first pull request.
+
+29
+00:02:27.625 --> 00:02:32.625
+The agent lists the flows, and creates a run for the head commit.
+
+30
+00:02:32.725 --> 00:02:36.950
+It runs its own tests, and submits the result.
+
+31
+00:02:37.050 --> 00:02:40.800
+Then it records a review with a pass decision.
+
+32
+00:02:40.900 --> 00:02:44.825
+FidesLayer now reports the commit as approved.
+
+33
+00:02:44.925 --> 00:02:48.625
+If a step fails, the check fails instead.
+
+34
+00:02:52.625 --> 00:02:55.225
+Last, require the check.
+
+35
+00:02:55.325 --> 00:03:02.175
+In your repository settings, open Rules, then Rulesets, and edit a branch ruleset.
+
+36
+00:03:02.275 --> 00:03:07.575
+Turn on Require status checks to pass, and add validation.
+
+37
+00:03:07.675 --> 00:03:12.800
+From now on, a pull request merges only when the check is green.
+
