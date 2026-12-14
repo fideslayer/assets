@@ -20,7 +20,7 @@ Canonical source for FidesLayer brand and product assets used across the web app
   - `fideslayer-broken-honeycomb.svg` — the broken honeycomb in `#111111` and `#B45309`, for light backgrounds
   - `fideslayer-broken-honeycomb-reversed.svg` — the broken honeycomb in `#F5F5F5` and `#FBBF24`, for dark backgrounds
 - `social/` — Open Graph, social, and presentation exports
-- `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions. The `.mp4` files are stored in Git LFS (see `.gitattributes`): install Git LFS and run `git lfs install` before you clone (in an existing clone, run `git lfs pull` once), and use `lfs: true` when a CI job checks out this repository and reads the videos
+- `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions; a folder holds at most 7 files, so put a new video in its own subfolder, such as `exports/videos/setup-organization/`. The `.mp4` files are stored in Git LFS (see `.gitattributes`): install Git LFS and run `git lfs install` before you clone (in an existing clone, run `git lfs pull` once), and use `lfs: true` when a CI job checks out this repository and reads the videos
 
 ## Asset conventions
 
