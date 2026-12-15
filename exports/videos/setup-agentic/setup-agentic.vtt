@@ -1,0 +1,175 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:04.467
+In this video, your own AI agent sets up FidesLayer for you.
+
+00:00:04.467 --> 00:00:05.933
+You give it one prompt.
+
+00:00:05.933 --> 00:00:10.633
+The agent reads the public onboarding skill and looks at your repository.
+
+00:00:10.633 --> 00:00:13.967
+It proposes a System and Flows, and you review them.
+
+00:00:13.967 --> 00:00:18.400
+After you approve, the agent creates them through the FidesLayer MCP.
+
+00:00:18.400 --> 00:00:22.267
+At the end, you see the System and its Flows in the web app.
+
+00:00:22.267 --> 00:00:25.333
+This demo uses a small shop app named Acme Shop.
+
+00:00:27.133 --> 00:00:28.833
+Connect your agent.
+
+00:00:28.833 --> 00:00:32.033
+Your agent needs the FidesLayer MCP.
+
+00:00:32.033 --> 00:00:35.933
+Add it once with the claude mcp add command.
+
+00:00:35.933 --> 00:00:39.033
+Then sign in when Claude Code asks.
+
+00:00:39.033 --> 00:00:43.467
+The page under this video shows the exact command.
+
+00:00:43.467 --> 00:00:47.367
+Run claude mcp list to check the connection.
+
+00:00:47.367 --> 00:00:50.833
+The FidesLayer line must say Connected.
+
+00:00:52.700 --> 00:00:54.700
+Give your agent one prompt.
+
+00:00:54.700 --> 00:00:57.433
+Start Claude Code in your repository.
+
+00:00:57.433 --> 00:01:01.967
+Tell it to read the onboarding skill from its public address.
+
+00:01:01.967 --> 00:01:04.400
+Tell it which folder it may read.
+
+00:01:04.400 --> 00:01:07.133
+Ask it to propose a System and Flows.
+
+00:01:07.133 --> 00:01:10.767
+Tell it not to create anything until you approve.
+
+00:01:12.567 --> 00:01:16.167
+The agent reads the skill and your repository.
+
+00:01:16.167 --> 00:01:18.533
+Claude Code fetches the skill.
+
+00:01:18.533 --> 00:01:23.233
+Then it reads your code, your tests, and your pipeline file.
+
+00:01:23.233 --> 00:01:24.333
+It only reads.
+
+00:01:24.333 --> 00:01:29.033
+It does not run your code, and it does not install anything.
+
+00:01:30.833 --> 00:01:32.200
+Review the proposal.
+
+00:01:32.200 --> 00:01:35.333
+The agent proposes one System and three Flows.
+
+00:01:35.333 --> 00:01:41.600
+Each Flow has a user value, actions, expected results, and a source file in your repository.
+
+00:01:41.600 --> 00:01:45.900
+The agent also lists what it assumes and what it does not know.
+
+00:01:45.900 --> 00:01:47.800
+Read the proposal with care.
+
+00:01:47.800 --> 00:01:51.200
+Correct anything that is wrong before you approve.
+
+00:01:53.033 --> 00:01:55.867
+Approve what the agent may create.
+
+00:01:55.867 --> 00:01:57.967
+Name the exact resources.
+
+00:01:57.967 --> 00:02:02.067
+Here, you approve the System and all three Flows.
+
+00:02:02.067 --> 00:02:05.433
+You also tell the agent not to run them.
+
+00:02:05.433 --> 00:02:08.967
+Approval to create is not approval to run.
+
+00:02:10.767 --> 00:02:14.067
+The agent creates the System and the Flows.
+
+00:02:14.067 --> 00:02:16.667
+It calls the FidesLayer MCP tools.
+
+00:02:16.667 --> 00:02:18.800
+It creates the System first.
+
+00:02:18.800 --> 00:02:20.800
+Then it creates each Flow.
+
+00:02:20.800 --> 00:02:23.100
+Some calls fail with an error.
+
+00:02:23.100 --> 00:02:27.133
+The agent gets a new discovery token and tries again.
+
+00:02:27.133 --> 00:02:32.100
+When it finishes, it reads every resource back and lists the IDs.
+
+00:02:32.100 --> 00:02:36.067
+It also tells you what it changed from the proposal.
+
+00:02:37.833 --> 00:02:40.000
+See the result in the web app.
+
+00:02:40.000 --> 00:02:41.167
+Open FidesLayer.
+
+00:02:41.167 --> 00:02:46.000
+The workspace now shows one System named Acme Shop and three Flows.
+
+00:02:46.000 --> 00:02:47.433
+Open the Flows page.
+
+00:02:47.433 --> 00:02:51.167
+Each Flow has the instructions that the agent wrote.
+
+00:02:51.167 --> 00:02:53.633
+Open a Flow to read it or edit it.
+
+00:02:53.633 --> 00:02:58.333
+The System still needs an Environment before you can start a Run.
+
+00:03:00.200 --> 00:03:02.567
+You now have a System and three Flows.
+
+00:03:02.567 --> 00:03:05.533
+Your agent proposed them, and you approved them.
+
+00:03:05.533 --> 00:03:08.833
+Next, add an Environment, so the Flows have a target.
+
+00:03:08.833 --> 00:03:09.900
+Then start a Run.
+
+00:03:09.900 --> 00:03:12.267
+Running a Flow is a separate approval.
+
+00:03:12.267 --> 00:03:16.033
+This video does not cover how to link your GitHub repository.
+
+00:03:16.033 --> 00:03:19.267
+The page under this video explains what works today.
