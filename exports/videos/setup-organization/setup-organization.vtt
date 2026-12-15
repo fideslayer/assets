@@ -1,0 +1,229 @@
+WEBVTT
+
+1
+00:00:00.400 --> 00:00:04.867
+This video shows how to set up FidesLayer for your own organization.
+
+2
+00:00:04.867 --> 00:00:08.667
+You will sign in, create a workspace, and create a System.
+
+3
+00:00:08.667 --> 00:00:12.667
+Then you will add an Environment, a Flow, and your first Run.
+
+4
+00:00:12.667 --> 00:00:16.733
+At the end, you will see how to connect GitHub and your agent.
+
+5
+00:00:21.600 --> 00:00:22.200
+Sign in.
+
+6
+00:00:22.200 --> 00:00:26.200
+Open the FidesLayer app and enter your email address.
+
+7
+00:00:26.200 --> 00:00:29.133
+FidesLayer sends you a link and a code.
+
+8
+00:00:29.133 --> 00:00:30.733
+There is no password.
+
+9
+00:00:30.733 --> 00:00:33.000
+Open the link from your email.
+
+10
+00:00:33.000 --> 00:00:35.633
+This video blurs the email address.
+
+11
+00:00:42.800 --> 00:00:45.833
+Create a workspace for your organization.
+
+12
+00:00:45.833 --> 00:00:49.300
+Open the profile menu and choose User settings.
+
+13
+00:00:49.300 --> 00:00:51.067
+Select Create workspace.
+
+14
+00:00:51.067 --> 00:00:55.800
+Enter your organization name, and select Create workspace again.
+
+15
+00:00:55.800 --> 00:00:58.100
+Then select your new workspace.
+
+16
+00:01:08.433 --> 00:01:09.633
+Create a System.
+
+17
+00:01:09.633 --> 00:01:13.967
+A System is the product or site that you want to validate.
+
+18
+00:01:13.967 --> 00:01:17.400
+Open the Create menu and choose Create system.
+
+19
+00:01:17.400 --> 00:01:20.300
+Enter a name, and select Create system.
+
+20
+00:01:20.300 --> 00:01:23.300
+FidesLayer then shows your next options.
+
+21
+00:01:28.600 --> 00:01:30.000
+Add an Environment.
+
+22
+00:01:30.000 --> 00:01:35.633
+An Environment holds the target address and the sign-in hints for one target.
+
+23
+00:01:35.633 --> 00:01:39.800
+Open the System and select Edit systems and environments.
+
+24
+00:01:39.800 --> 00:01:41.467
+Select Add environment.
+
+25
+00:01:41.467 --> 00:01:44.033
+Enter a name and an initial prompt.
+
+26
+00:01:44.033 --> 00:01:46.533
+Create the Environment, then save.
+
+27
+00:02:06.400 --> 00:02:07.467
+Create a Flow.
+
+28
+00:02:07.467 --> 00:02:11.700
+A Flow describes one journey that you want to validate.
+
+29
+00:02:11.700 --> 00:02:14.633
+Open System Flows and select New flow.
+
+30
+00:02:14.633 --> 00:02:18.633
+Describe the journey and the result that you expect.
+
+31
+00:02:18.633 --> 00:02:20.467
+Then select Create flow.
+
+32
+00:02:50.067 --> 00:02:51.000
+Start a Run.
+
+33
+00:02:51.000 --> 00:02:54.333
+A Run connects one Flow to one Environment.
+
+34
+00:02:54.333 --> 00:02:55.667
+Select Start run.
+
+35
+00:02:55.667 --> 00:02:59.400
+FidesLayer creates the Run and shows each stage.
+
+36
+00:02:59.400 --> 00:03:04.467
+In this recording, the agent container did not report its status.
+
+37
+00:03:04.467 --> 00:03:07.200
+So the Report shows Needs evidence.
+
+38
+00:03:11.500 --> 00:03:14.033
+Install the FidesLayer GitHub App.
+
+39
+00:03:14.033 --> 00:03:18.400
+Open the public App page and install it on your repository.
+
+40
+00:03:18.400 --> 00:03:21.367
+Then link the repository to your System.
+
+41
+00:03:21.367 --> 00:03:26.033
+FidesLayer posts a check named validation on each pull request.
+
+42
+00:03:26.033 --> 00:03:28.400
+The app has no link control yet.
+
+43
+00:03:28.400 --> 00:03:32.267
+The Gate pull requests page shows the link commands.
+
+44
+00:03:37.633 --> 00:03:39.500
+Review your token access.
+
+45
+00:03:39.500 --> 00:03:42.833
+Open User settings, then Manage token access.
+
+46
+00:03:42.833 --> 00:03:44.967
+Read access can be requested.
+
+47
+00:03:44.967 --> 00:03:48.667
+Write access cannot be requested for this account.
+
+48
+00:03:48.667 --> 00:03:52.433
+Your effective access can differ from your request.
+
+49
+00:03:56.767 --> 00:03:58.200
+Connect your agent.
+
+50
+00:03:58.200 --> 00:04:01.500
+Add the FidesLayer MCP server to your agent.
+
+51
+00:04:01.500 --> 00:04:03.767
+This example uses Claude Code.
+
+52
+00:04:03.767 --> 00:04:07.067
+Run the add command, then list your servers.
+
+53
+00:04:07.067 --> 00:04:10.667
+The server reports that it needs authentication.
+
+54
+00:04:10.667 --> 00:04:15.100
+Sign in from your agent, and review the access it asks for.
+
+55
+00:04:18.600 --> 00:04:24.000
+You now have a workspace, a System, an Environment, a Flow, and a first Run.
+
+56
+00:04:24.000 --> 00:04:28.267
+Next, link your repository and require the validation check.
+
+57
+00:04:28.267 --> 00:04:32.467
+Read the Gate pull requests page on the documentation site.
