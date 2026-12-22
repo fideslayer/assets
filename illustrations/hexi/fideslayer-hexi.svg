@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="328" viewBox="48 34 304 328" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<polygon points="108.0,74.0 158.2,103.0 158.2,161.0 108.0,190.0 57.8,161.0 57.8,103.0" fill="#ffffff" /><polygon points="292.0,74.0 342.2,103.0 342.2,161.0 292.0,190.0 241.8,161.0 241.8,103.0" fill="#ffffff" />
+<path d="M172 108l-22-44M228 108l22-44"/>
+<polygon points="149.0,43.0 160.3,49.5 160.3,62.5 149.0,69.0 137.7,62.5 137.7,49.5" fill="#111111" /><polygon points="251.0,43.0 262.3,49.5 262.3,62.5 251.0,69.0 239.7,62.5 239.7,49.5" fill="#111111" />
+<defs><clipPath id="b2"><polygon points="200.0,94.0 310.8,158.0 310.8,286.0 200.0,350.0 89.2,286.0 89.2,158.0" fill="#FBBF24" /></clipPath></defs>
+<polygon points="200.0,94.0 310.8,158.0 310.8,286.0 200.0,350.0 89.2,286.0 89.2,158.0" fill="#FBBF24" stroke="none"/>
+<g clip-path="url(#b2)" fill="#111111" stroke="none"><rect x="60" y="254" width="280" height="30"/><rect x="60" y="305" width="280" height="60"/></g>
+<polygon points="200.0,94.0 310.8,158.0 310.8,286.0 200.0,350.0 89.2,286.0 89.2,158.0" fill="none" />
+<polygon points="164.0,171.0 183.9,182.5 183.9,205.5 164.0,217.0 144.1,205.5 144.1,182.5" fill="#111111" /><polygon points="236.0,171.0 255.9,182.5 255.9,205.5 236.0,217.0 216.1,205.5 216.1,182.5" fill="#111111" />
+<circle cx="171" cy="187" r="7" fill="#fff" stroke="none"/><circle cx="243" cy="187" r="7" fill="#fff" stroke="none"/>
+<path d="M184 232q16 12 32 0"/></svg>

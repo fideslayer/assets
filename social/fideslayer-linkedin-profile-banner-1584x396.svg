@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1584" height="396" viewBox="0 0 1584 396" font-family="'Inter Variable', Inter, 'Helvetica Neue', Arial, sans-serif">
 <rect width="1584" height="396" fill="#ffffff"/>
-<g fill="none" transform="translate(372.3 74.5) scale(0.3556)"><path d="M66.1764 25.4118L86.347 37.0588V60.3529L66.1764 72L46.0059 60.3529V37.0588L66.1764 25.4118Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M113.823 25.4118L133.994 37.0588V60.3529L113.823 72L93.6528 60.3529V37.0588L113.823 25.4118Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M137.647 66.7059L157.818 78.3529V101.647L137.647 113.294L117.477 101.647V78.3529L137.647 66.7059Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M113.823 108L133.994 119.647V142.941L113.823 154.588L93.6528 142.941V119.647L113.823 108Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M89.9999 66.7059L110.171 78.3529V101.647L89.9999 113.294L69.8293 101.647V78.3529L89.9999 66.7059Z" fill="#111111"/></g>
+<g transform="translate(-50 0)"><g fill="none" transform="translate(372.3 74.5) scale(0.3556)"><path d="M66.1764 25.4118L86.347 37.0588V60.3529L66.1764 72L46.0059 60.3529V37.0588L66.1764 25.4118Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M113.823 25.4118L133.994 37.0588V60.3529L113.823 72L93.6528 60.3529V37.0588L113.823 25.4118Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M137.647 66.7059L157.818 78.3529V101.647L137.647 113.294L117.477 101.647V78.3529L137.647 66.7059Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M113.823 108L133.994 119.647V142.941L113.823 154.588L93.6528 142.941V119.647L113.823 108Z" stroke-width="5" stroke-linejoin="round" stroke="#111111"/><path d="M89.9999 66.7059L110.171 78.3529V101.647L89.9999 113.294L69.8293 101.647V78.3529L89.9999 66.7059Z" fill="#111111"/></g>
 <text x="444" y="118" font-size="40" font-weight="700" fill="#111111">FidesLayer</text>
-<text x="380" y="230" font-size="66" font-weight="700" letter-spacing="-1.5" fill="#111111"><tspan fill="#0b7a3e">GO</tspan> or <tspan fill="#d6001c">NO-GO</tspan> on every pull request</text>
+<text x="380" y="230" font-size="56" font-weight="700" letter-spacing="-1.5" fill="#111111"><tspan fill="#0b7a3e">GO</tspan> or <tspan fill="#d6001c">NO-GO</tspan> on every pull request</text>
 <text x="380" y="300" font-size="22" fill="#5c5c5c">Your AI agent runs the Flows, collects evidence, and the GitHub check shows the verdict.</text>
+</g>
+<svg x="1310" y="70" width="236" height="255" viewBox="48 34 304 328" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+<polygon points="108.0,74.0 158.2,103.0 158.2,161.0 108.0,190.0 57.8,161.0 57.8,103.0" fill="#ffffff" /><polygon points="292.0,74.0 342.2,103.0 342.2,161.0 292.0,190.0 241.8,161.0 241.8,103.0" fill="#ffffff" />
+<path d="M172 108l-22-44M228 108l22-44"/>
+<polygon points="149.0,43.0 160.3,49.5 160.3,62.5 149.0,69.0 137.7,62.5 137.7,49.5" fill="#111111" /><polygon points="251.0,43.0 262.3,49.5 262.3,62.5 251.0,69.0 239.7,62.5 239.7,49.5" fill="#111111" />
+<defs><clipPath id="b2"><polygon points="200.0,94.0 310.8,158.0 310.8,286.0 200.0,350.0 89.2,286.0 89.2,158.0" fill="#FBBF24" /></clipPath></defs>
+<polygon points="200.0,94.0 310.8,158.0 310.8,286.0 200.0,350.0 89.2,286.0 89.2,158.0" fill="#FBBF24" stroke="none"/>
+<g clip-path="url(#b2)" fill="#111111" stroke="none"><rect x="60" y="254" width="280" height="30"/><rect x="60" y="305" width="280" height="60"/></g>
+<polygon points="200.0,94.0 310.8,158.0 310.8,286.0 200.0,350.0 89.2,286.0 89.2,158.0" fill="none" />
+<polygon points="164.0,171.0 183.9,182.5 183.9,205.5 164.0,217.0 144.1,205.5 144.1,182.5" fill="#111111" /><polygon points="236.0,171.0 255.9,182.5 255.9,205.5 236.0,217.0 216.1,205.5 216.1,182.5" fill="#111111" />
+<circle cx="171" cy="187" r="7" fill="#fff" stroke="none"/><circle cx="243" cy="187" r="7" fill="#fff" stroke="none"/>
+<path d="M184 232q16 12 32 0"/></svg>
 </svg>
