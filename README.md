@@ -19,9 +19,9 @@ Canonical source for FidesLayer brand and product assets used across the web app
 - `illustrations/` — product and marketing illustrations, and the Hexi mascot in `hexi/`. The broken honeycomb is the Honeycomb mark, cracked, with honey leaking, for error screens (404, error fallback). Scales from 120 px; use 360 to 400 px on full screens.
   - `fideslayer-broken-honeycomb.svg` — the broken honeycomb in `#111111` and `#B45309`, for light backgrounds
   - `fideslayer-broken-honeycomb-reversed.svg` — the broken honeycomb in `#F5F5F5` and `#FBBF24`, for dark backgrounds
-  - `hexi/` — Hexi, the FidesLayer mascot: a bee made of honeycomb cells. `fideslayer-hexi.svg` is the base character; put each new personality or variation beside it as `fideslayer-hexi-<name>.svg`
+  - `hexi/` — Hexi, the FidesLayer mascot: a bee made of honeycomb cells. `fideslayer-hexi.svg` is the base character; put each new personality or variation beside it as `fideslayer-hexi-<name>.svg`; `fideslayer-hexi-angry.svg` is the angry variant used on both LinkedIn banners
 - `social/` — Open Graph, social, and presentation exports
-  - `fideslayer-linkedin-profile-banner-1584x396.png` — LinkedIn personal profile background; source: `fideslayer-linkedin-profile-banner-1584x396.svg` (it needs the Inter font)
+  - `fideslayer-linkedin-profile-banner-1584x396.png` — LinkedIn personal profile background; source: `fideslayer-linkedin-profile-banner-1584x396.svg`
   - `fideslayer-linkedin-company-banner-1128x191.png` — LinkedIn company page cover; source: `fideslayer-linkedin-company-banner-1128x191.svg`
 - `exports/` — distribution-ready exports generated from source assets; `exports/videos/` holds the docs website videos with their poster frames and captions; a folder holds at most 7 files, so put a new video in its own subfolder, such as `exports/videos/setup-organization/`. The `.mp4` files are stored in Git LFS (see `.gitattributes`): install Git LFS and run `git lfs install` before you clone (in an existing clone, run `git lfs pull` once), and use `lfs: true` when a CI job checks out this repository and reads the videos
 
